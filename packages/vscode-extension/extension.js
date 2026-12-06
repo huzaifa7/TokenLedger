@@ -1,18 +1,19 @@
 'use strict';
 const vscode = require('vscode');
 const crypto = require('crypto');
+const fs = require('fs');
 const { spawn } = require('child_process');
 const { getHtml } = require('./dashboard');
-const { Ledger, FileTailer, defaultDataFile, buildDashboard } = require('@tokenledger/core');
+const { Ledger, FileTailer, defaultDataFile, buildDashboard } = require('tallyscope-ai-core');
 
 const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n));
-const cfg = () => vscode.workspace.getConfiguration('tokenledger');
+const cfg = () => vscode.workspace.getConfiguration('tallyscope');
 
 function activate(ctx) {
   const ledger = new Ledger();
-  const out = vscode.window.createOutputChannel('TokenLedger');
+  const out = vscode.window.createOutputChannel('Tallyscope AI');
   const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  bar.command = 'tokenledger.openDashboard';
+  bar.command = 'tallyscope.openDashboard';
   bar.show();
   let tailer;
   let panel; // the dashboard webview, at most one
@@ -40,7 +41,7 @@ function activate(ctx) {
   function openDashboard() {
     if (panel) { panel.reveal(); return; }
     const media = vscode.Uri.joinPath(ctx.extensionUri, 'media');
-    panel = vscode.window.createWebviewPanel('tokenledger.dashboard', 'TokenLedger', vscode.ViewColumn.Active,
+    panel = vscode.window.createWebviewPanel('tallyscope.dashboard', 'Tallyscope AI', vscode.ViewColumn.Active,
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
     const uri = (f) => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, f)).toString();
     panel.webview.html = getHtml({ nonce: crypto.randomBytes(16).toString('hex'), cspSource: panel.webview.cspSource, cssUri: uri('dashboard.css'), jsUri: uri('dashboard.js') });
@@ -60,28 +61,36 @@ function activate(ctx) {
 
   // quiet = started automatically on activation: say nothing unless it fails.
   async function startReceiver(quiet = false) {
-    if (await receiverUp()) { if (!quiet) vscode.window.showInformationMessage(`TokenLedger: receiver already running on port ${port()}.`); return; }
-    const bin = require.resolve('@tokenledger/core/bin/tokenledger.js');
-    // Detached so it keeps collecting after this window closes. Needs `node` on PATH.
-    const child = spawn('node', [bin, 'serve', String(port())], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TOKENLEDGER_FILE: dataFile() } });
-    child.on('error', (e) => vscode.window.showErrorMessage(`TokenLedger: could not start receiver (${e.message}). Is node on PATH?`));
+    if (await receiverUp()) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver already running on port ${port()}.`); return; }
+    // The receiver is its own bundled file inside this extension's install folder (see build.js).
+    const bin = vscode.Uri.joinPath(ctx.extensionUri, 'dist', 'receiver.js').fsPath;
+    if (!fs.existsSync(bin)) { vscode.window.showErrorMessage(`Tallyscope AI: ${bin} is missing. Run "npm run build" in packages/vscode-extension.`); return; }
+    // Detached so it keeps collecting after VS Code closes. Prerequisite: Node.js on PATH.
+    let failed = false;
+    const child = spawn('node', [bin, 'serve', String(port())], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TALLYSCOPE_FILE: dataFile() } });
+    child.on('error', (e) => {
+      failed = true;
+      vscode.window.showErrorMessage(e.code === 'ENOENT'
+        ? 'Tallyscope AI needs Node.js on your PATH to run its receiver. Install Node.js, restart VS Code, then run "Tallyscope AI: Start receiver".'
+        : `Tallyscope AI: could not start the receiver (${e.message}).`);
+    });
     child.unref();
     await new Promise((r) => setTimeout(r, 800));
-    if (await receiverUp()) { if (!quiet) vscode.window.showInformationMessage(`TokenLedger: receiver started on port ${port()}. Claude Code needs CLAUDE_CODE_ENABLE_TELEMETRY=1, OTEL_LOGS_EXPORTER=otlp, OTEL_EXPORTER_OTLP_PROTOCOL=http/json, OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:${port()}.`); }
-    else vscode.window.showErrorMessage(`TokenLedger: receiver did not start on port ${port()}. Run "TokenLedger: Start receiver" to see the error.`);
+    if (await receiverUp()) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver started on port ${port()}. Claude Code needs CLAUDE_CODE_ENABLE_TELEMETRY=1, OTEL_LOGS_EXPORTER=otlp, OTEL_EXPORTER_OTLP_PROTOCOL=http/json, OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:${port()}.`); }
+    else if (!failed) vscode.window.showErrorMessage(`Tallyscope AI: the receiver did not start on port ${port()}. Is another program using that port?`);
   }
 
   ctx.subscriptions.push(
     bar, out,
-    vscode.commands.registerCommand('tokenledger.startReceiver', () => startReceiver()),
-    vscode.commands.registerCommand('tokenledger.openDashboard', openDashboard),
+    vscode.commands.registerCommand('tallyscope.startReceiver', () => startReceiver()),
+    vscode.commands.registerCommand('tallyscope.openDashboard', openDashboard),
     { dispose: () => panel?.dispose() },
-    vscode.commands.registerCommand('tokenledger.showSummary', async () => {
+    vscode.commands.registerCommand('tallyscope.showSummary', async () => {
       refresh();
       const s = ledger.summary();
       const up = await receiverUp();
       out.clear();
-      out.appendLine(`Receiver: ${up ? 'running' : 'NOT running (run "TokenLedger: Start receiver")'} on port ${port()}   File: ${dataFile()}`);
+      out.appendLine(`Receiver: ${up ? 'running' : 'NOT running (run "Tallyscope AI: Start receiver")'} on port ${port()}   File: ${dataFile()}`);
       out.appendLine(`All time: ${s.total.requests} requests, ${s.total.errors} failed attempts (not counted), in ${s.total.inputTokens}, out ${s.total.outputTokens}, cache-read ${s.total.cacheReadTokens} (${(s.total.cacheHitRatio * 100).toFixed(1)}% of prompt), cost $${s.total.costUsd.toFixed(4)}`);
       out.appendLine('\nBy model:');
       for (const [m, v] of Object.entries(s.byModel)) out.appendLine(`  ${m}: ${v.requests} req, in ${v.inputTokens}, out ${v.outputTokens}, $${v.costUsd.toFixed(4)}`);

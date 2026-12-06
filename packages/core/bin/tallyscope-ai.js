@@ -25,6 +25,6 @@ if (a === 'serve') {
   new FileTailer(a, ledger).poll();
   print(ledger);
 } else {
-  console.error('usage: tokenledger <usage.jsonl|otel-logs.jsonl> | tokenledger serve [port]');
+  console.error('usage: tallyscope-ai <usage.jsonl|otel-logs.jsonl> | tallyscope-ai serve [port]');
   process.exit(1);
 }

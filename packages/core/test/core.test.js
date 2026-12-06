@@ -129,3 +129,23 @@ test('tool_result: stored as kind=tool (name, outcome, timing only), never count
   assert.deepEqual(Object.keys(tool).sort(), ['durationMs', 'id', 'kind', 'promptId', 'sessionId', 'success', 'tool', 'tsMs']); // no sizes, no inputs
   assert.equal(Object.keys(s.byModel).includes('unknown'), false); // tool events don't create a phantom model bucket
 });
+
+test('migrateLegacy copies old history once and never touches the original', () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const { migrateLegacy } = require('../src/store');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsmig-'));
+  const legacy = path.join(dir, 'old', 'usage.jsonl'), file = path.join(dir, 'new', 'usage.jsonl');
+  fs.mkdirSync(path.dirname(legacy)); fs.writeFileSync(legacy, 'line1\n');
+  assert.equal(migrateLegacy(file, legacy), true);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'line1\n');
+  fs.appendFileSync(file, 'line2\n');
+  assert.equal(migrateLegacy(file, legacy), false); // already there: no overwrite
+  assert.equal(fs.readFileSync(file, 'utf8'), 'line1\nline2\n');
+  assert.equal(fs.readFileSync(legacy, 'utf8'), 'line1\n');
+});
+
+test('store lines from before the rename (tokenledger:1) are still read', () => {
+  const ev = { id: 'x1', kind: 'request', model: 'm', tsMs: 1, inputTokens: 1, outputTokens: 1 };
+  assert.equal(extractUsageEvents(JSON.stringify({ tokenledger: 1, event: ev })).length, 1);
+  assert.equal(extractUsageEvents(JSON.stringify({ tallyscope: 1, event: ev })).length, 1);
+});
