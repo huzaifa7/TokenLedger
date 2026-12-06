@@ -1,0 +1,90 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { extractUsageEvents, Ledger, FileTailer, startReceiver } = require('../src');
+
+// Shape captured from a real Claude Code 2.1.337 session (2026-12-06); identity fields removed, ids made up.
+const cc = (o = {}) => ({ resourceLogs: [{ resource: { attributes: [] }, scopeLogs: [{ logRecords: [{
+  timeUnixNano: '1796578375652000000', body: { stringValue: 'claude_code.api_request' },
+  attributes: Object.entries({ 'event.name': 'api_request', 'session.id': 'sess-1', 'user.email': 'a@b.c', model: 'claude-sonnet-5-5', input_tokens: 2, output_tokens: 743,
+    cache_read_tokens: 62088, cache_creation_tokens: 1176, cost_usd: 0.0183468, duration_ms: 7363, request_id: 'req_1', query_source: 'sdk', ...o })
+    .map(([key, v]) => ({ key, value: typeof v === 'string' ? { stringValue: v } : Number.isInteger(v) ? { intValue: String(v) } : { doubleValue: v } })) }] }] }] });
+const title = { request_id: 'req_2', model: 'claude-haiku-5-5', input_tokens: 1182, output_tokens: 16, cache_read_tokens: 0, cache_creation_tokens: 0, cost_usd: 0.0001262, query_source: 'generate_session_title' };
+
+test('api_request log -> usage event (int64 as string, ns timestamp)', () => {
+  const [e] = extractUsageEvents(JSON.stringify(cc()));
+  assert.equal(e.id, 'req_1'); assert.equal(e.model, 'claude-sonnet-5-5'); assert.equal(e.inputTokens, 2); assert.equal(e.outputTokens, 743);
+  assert.equal(e.cacheReadTokens, 62088); assert.equal(e.cacheWriteTokens, 1176); assert.equal(e.costUsd, 0.0183468);
+  assert.equal(e.querySource, 'sdk'); assert.equal(e.sessionId, 'sess-1'); assert.equal(e.durationMs, 7363);
+  assert.equal(e.tsMs, 1796578375652);
+});
+test('other events, garbage, spans and metrics yield nothing', () => {
+  assert.deepEqual(extractUsageEvents(JSON.stringify(cc({ 'event.name': 'user_prompt' }))), []);
+  assert.deepEqual(extractUsageEvents('not json'), []);
+  assert.deepEqual(extractUsageEvents(''), []);
+  assert.deepEqual(extractUsageEvents('{"resourceSpans":[]}'), []);
+  assert.deepEqual(extractUsageEvents('{"resourceMetrics":[]}'), []);
+});
+test('ledger: de-dupes by request_id, tags by query_source, cache ratio over whole prompt, no identity leaks', () => {
+  const l = new Ledger();
+  for (const b of [cc(), cc(), cc(title)]) for (const e of extractUsageEvents(JSON.stringify(b))) l.add(e);
+  const s = l.summary();
+  assert.equal(s.total.requests, 2);
+  assert.equal(s.byQuerySource.sdk.cacheReadTokens, 62088);
+  assert.equal(s.byQuerySource.generate_session_title.inputTokens, 1182);
+  assert.ok(Math.abs(s.total.costUsd - 0.018473) < 1e-9);
+  assert.ok(Math.abs(s.byQuerySource.sdk.cacheHitRatio - 62088 / (2 + 62088 + 1176)) < 1e-9);
+  assert.equal(JSON.stringify([...l.events.values()]).includes('@'), false);
+  assert.equal(l.summary((e) => e.querySource === 'sdk').total.requests, 1); // helper calls can be filtered out
+});
+test('tailer is incremental, tolerates partial lines, and de-dupes', () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tl-')), 'o.jsonl');
+  const line = JSON.stringify(cc());
+  fs.writeFileSync(f, line + '\n' + line.slice(0, 20));
+  const l = new Ledger(), t = new FileTailer(f, l);
+  assert.equal(t.poll(), 1);
+  fs.appendFileSync(f, line.slice(20) + '\n');
+  assert.equal(t.poll(), 1);
+  assert.equal(l.summary().total.requests, 1);
+});
+test('receiver: /v1/logs ingests, de-dupes; traces/metrics accepted and ignored; protobuf/bad JSON/unknown rejected', async () => {
+  const l = new Ledger(), r = await startReceiver(l, { port: 0 });
+  const base = `http://127.0.0.1:${r.port}`;
+  const post = (p, b, type = 'application/json') => fetch(base + p, { method: 'POST', headers: { 'content-type': type }, body: typeof b === 'string' ? b : JSON.stringify(b) });
+  try {
+    assert.equal((await post('/v1/logs', cc())).status, 200);
+    assert.equal((await post('/v1/logs', cc())).status, 200);
+    assert.equal((await post('/v1/logs', cc({ 'event.name': 'user_prompt', request_id: 'x' }))).status, 200);
+    assert.equal((await post('/v1/metrics', { resourceMetrics: [] })).status, 200);
+    assert.equal((await post('/v1/traces', { resourceSpans: [] })).status, 200);
+    assert.equal(l.summary().total.requests, 1);
+    assert.equal((await post('/v1/logs', 'x', 'application/x-protobuf')).status, 415);
+    assert.equal((await post('/v1/logs', '{bad')).status, 400);
+    assert.equal((await fetch(base + '/nope')).status, 404);
+    assert.equal((await fetch(base + '/health')).status, 200);
+  } finally { await r.close(); }
+});
+test('receiver: gzip body', async () => {
+  const l = new Ledger(), r = await startReceiver(l, { port: 0 });
+  try {
+    const res = await fetch(`http://127.0.0.1:${r.port}/v1/logs`, { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body: require('zlib').gzipSync(JSON.stringify(cc())) });
+    assert.equal(res.status, 200); assert.equal(l.summary().total.requests, 1);
+  } finally { await r.close(); }
+});
+test('persistence: receiver appends once, restart reloads without duplicates, file holds no identity', async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tl-')), 'sub', 'usage.jsonl');
+  const post = (r, b) => fetch(`http://127.0.0.1:${r.port}/v1/logs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  let l = new Ledger(), r = await startReceiver(l, { port: 0, file });
+  try { await post(r, cc()); await post(r, cc()); await post(r, cc(title)); } finally { await r.close(); }
+  assert.equal(fs.readFileSync(file, 'utf8').trim().split('\n').length, 2);
+  assert.equal(fs.readFileSync(file, 'utf8').includes('@'), false);
+  l = new Ledger(); new FileTailer(file, l).poll(); // what `serve` does on startup
+  assert.equal(l.summary().total.requests, 2);
+  r = await startReceiver(l, { port: 0, file });
+  try { await post(r, cc()); await post(r, cc({ request_id: 'req_3' })); } finally { await r.close(); }
+  assert.equal(fs.readFileSync(file, 'utf8').trim().split('\n').length, 3); // req_1 not re-appended
+  const l2 = new Ledger(); new FileTailer(file, l2).poll();
+  assert.equal(l2.summary().total.requests, 3);
+  assert.equal(l2.summary().total.costUsd, l.summary().total.costUsd);
+});

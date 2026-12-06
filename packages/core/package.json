@@ -1,0 +1,7 @@
+{
+  "name": "@tokenledger/core",
+  "version": "0.0.1",
+  "main": "src/index.js",
+  "bin": { "tokenledger": "bin/tokenledger.js" },
+  "license": "MIT"
+}

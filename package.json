@@ -1,0 +1,6 @@
+{
+  "name": "tokenledger",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": { "test": "node --test packages/core/test/core.test.js" }
+}
