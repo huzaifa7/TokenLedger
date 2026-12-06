@@ -55,19 +55,41 @@ function activate(ctx) {
     panel.onDidDispose(() => { panel = undefined; });
   }
 
-  async function receiverUp() {
-    try { return (await fetch(`http://127.0.0.1:${port()}/health`, { signal: AbortSignal.timeout(1500) })).ok; } catch { return false; }
+  const base = () => `http://127.0.0.1:${port()}`;
+  const ownVersion = ctx.extension.packageJSON.version;
+  // { up, version }: version is undefined for a receiver older than the version check.
+  async function receiverInfo() {
+    try {
+      const r = await fetch(`${base()}/health`, { signal: AbortSignal.timeout(1500) });
+      if (!r.ok) return { up: false };
+      return { up: true, version: (await r.json().catch(() => ({}))).version };
+    } catch { return { up: false }; }
+  }
+  const receiverUp = async () => (await receiverInfo()).up;
+
+  // Ask a receiver from another extension version to exit. True once the port is free.
+  async function stopStaleReceiver() {
+    try { await fetch(`${base()}/shutdown`, { method: 'POST', headers: { 'x-tallyscope-shutdown': '1' }, signal: AbortSignal.timeout(1500) }); } catch { /* handled below */ }
+    for (let i = 0; i < 10; i++) { if (!(await receiverUp())) return true; await new Promise((r) => setTimeout(r, 300)); }
+    return false;
   }
 
   // quiet = started automatically on activation: say nothing unless it fails.
   async function startReceiver(quiet = false) {
-    if (await receiverUp()) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver already running on port ${port()}.`); return; }
+    const cur = await receiverInfo();
+    if (cur.up && cur.version === ownVersion) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver already running on port ${port()}.`); return; }
+    if (cur.up) {
+      if (!(await stopStaleReceiver())) {
+        vscode.window.showWarningMessage(`Tallyscope AI: an older receiver (${cur.version ?? 'unversioned'}) is still running on port ${port()} and could not be stopped. End the node process listening on that port, then run "Tallyscope AI: Start receiver".`);
+        return;
+      }
+    }
     // The receiver is its own bundled file inside this extension's install folder (see build.js).
     const bin = vscode.Uri.joinPath(ctx.extensionUri, 'dist', 'receiver.js').fsPath;
     if (!fs.existsSync(bin)) { vscode.window.showErrorMessage(`Tallyscope AI: ${bin} is missing. Run "npm run build" in packages/vscode-extension.`); return; }
     // Detached so it keeps collecting after VS Code closes. Prerequisite: Node.js on PATH.
     let failed = false;
-    const child = spawn('node', [bin, 'serve', String(port())], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TALLYSCOPE_FILE: dataFile() } });
+    const child = spawn('node', [bin, 'serve', String(port())], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TALLYSCOPE_FILE: dataFile(), TALLYSCOPE_VERSION: ownVersion } });
     child.on('error', (e) => {
       failed = true;
       vscode.window.showErrorMessage(e.code === 'ENOENT'

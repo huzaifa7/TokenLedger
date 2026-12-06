@@ -2,7 +2,7 @@
   "name": "tallyscope-ai",
   "displayName": "Tallyscope AI",
   "description": "Local-first Claude Code usage and cost dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "tallyscope-dev",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/huzaifa7/tallyscope-ai.git" },
