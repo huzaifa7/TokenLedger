@@ -1,9 +1,10 @@
 'use strict';
 
 function emptyTotals() {
-  return { requests: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0, costReported: 0, promptTokens: 0 };
+  return { requests: 0, errors: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0, costReported: 0, promptTokens: 0 };
 }
 function add(t, e) {
+  if (e.kind === 'error') { t.errors++; return; } // failed attempts: no tokens, not counted as requests
   t.requests++;
   t.inputTokens += e.inputTokens;
   t.outputTokens += e.outputTokens;

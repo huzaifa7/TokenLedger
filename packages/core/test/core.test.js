@@ -88,3 +88,19 @@ test('persistence: receiver appends once, restart reloads without duplicates, fi
   assert.equal(l2.summary().total.requests, 3);
   assert.equal(l2.summary().total.costUsd, l.summary().total.costUsd);
 });
+
+// Failed attempt shape captured from a real Claude Code 2.1.337 run (unknown model -> HTTP 404).
+const apiError = (o = {}) => ({ resourceLogs: [{ resource: { attributes: [] }, scopeLogs: [{ logRecords: [{
+  timeUnixNano: '1796578375652000000', body: { stringValue: 'claude_code.api_error' },
+  attributes: Object.entries({ 'event.name': 'api_error', 'session.id': 'sess-1', model: 'not-a-real-model', error: 'model: not-a-real-model', status_code: 404, duration_ms: 493, attempt: 1, request_id: 'req_err', query_source: 'sdk', ...o })
+    .map(([key, v]) => ({ key, value: typeof v === 'string' ? { stringValue: v } : Number.isInteger(v) ? { intValue: String(v) } : { doubleValue: v } })) }] }] }] });
+
+test('api_error: counted as errors, not requests; retries of one request stay distinct', () => {
+  const l = new Ledger();
+  for (const b of [cc(), apiError(), apiError({ attempt: 2 }), apiError({ attempt: 2 })]) for (const e of extractUsageEvents(JSON.stringify(b))) l.add(e);
+  const s = l.summary();
+  assert.equal(s.total.requests, 1);
+  assert.equal(s.total.errors, 2);
+  assert.equal(s.total.costUsd, 0.0183468);
+  assert.equal(s.byQuerySource.sdk.errors, 2);
+});

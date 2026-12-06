@@ -56,3 +56,6 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 node_modules/
+
+# keep the CLI: the Visual Studio template above ignores every bin/ directory
+!packages/core/bin/

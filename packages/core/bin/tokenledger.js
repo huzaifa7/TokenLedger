@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+'use strict';
+const { Ledger, FileTailer, startReceiver, defaultDataFile } = require('../src');
+const f = (n) => n.toLocaleString();
+function print(ledger) {
+  const s = ledger.summary();
+  console.log(`Requests ${f(s.total.requests)}  in ${f(s.total.inputTokens)}  out ${f(s.total.outputTokens)}  cacheRead ${f(s.total.cacheReadTokens)} (${(s.total.cacheHitRatio * 100).toFixed(1)}% of prompt)`);
+  if (s.total.errors) console.log(`Errors: ${f(s.total.errors)} failed attempts (not counted as requests)`);
+  if (s.total.costReported) console.log(`Reported cost: ${s.total.costUsd.toFixed(4)} (${s.total.costReported}/${s.total.requests} requests reported)`);
+  console.table(Object.fromEntries(Object.entries(s.byModel).map(([k, v]) => [k, { requests: v.requests, input: v.inputTokens, output: v.outputTokens }])));
+  const qs = Object.entries(s.byQuerySource).filter(([k]) => k !== 'unknown');
+  if (qs.length) console.table(Object.fromEntries(qs.map(([k, v]) => [k, { requests: v.requests, input: v.inputTokens, output: v.outputTokens, cacheRead: v.cacheReadTokens, costUsd: +v.costUsd.toFixed(4) }])));
+}
+const [a, b] = process.argv.slice(2);
+if (a === 'serve') {
+  const ledger = new Ledger();
+  const file = defaultDataFile();
+  new FileTailer(file, ledger).poll(); // reload history so restarts neither lose nor duplicate events
+  const port = b === undefined ? 4318 : Number(b);
+  startReceiver(ledger, { port, file, onEvents: () => print(ledger) }).then((r) => {
+    console.log(`OTLP/HTTP (json) receiver on http://127.0.0.1:${r.port}/v1/logs, storing to ${file} (${ledger.events.size} events loaded)`);
+  }, (e) => { console.error(e.code === 'EADDRINUSE' ? `port ${port} already in use (receiver already running?)` : e.message); process.exit(1); });
+} else if (a) {
+  const ledger = new Ledger();
+  new FileTailer(a, ledger).poll();
+  print(ledger);
+} else {
+  console.error('usage: tokenledger <usage.jsonl|otel-logs.jsonl> | tokenledger serve [port]');
+  process.exit(1);
+}
