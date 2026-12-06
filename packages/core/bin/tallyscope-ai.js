@@ -17,7 +17,7 @@ if (a === 'serve') {
   const file = defaultDataFile();
   new FileTailer(file, ledger).poll(); // reload history so restarts neither lose nor duplicate events
   const port = b === undefined ? 4318 : Number(b);
-  startReceiver(ledger, { port, file, onEvents: () => print(ledger) }).then((r) => {
+  startReceiver(ledger, { port, file, onEvents: () => print(ledger), version: process.env.TALLYSCOPE_VERSION || 'dev', onShutdown: () => process.exit(0) }).then((r) => {
     console.log(`OTLP/HTTP (json) receiver on http://127.0.0.1:${r.port}/v1/logs, storing to ${file} (${ledger.events.size} events loaded)`);
   }, (e) => { console.error(e.code === 'EADDRINUSE' ? `port ${port} already in use (receiver already running?)` : e.message); process.exit(1); });
 } else if (a) {

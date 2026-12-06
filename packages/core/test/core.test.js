@@ -134,3 +134,22 @@ test('store lines ({"tallyscope-ai":1,"event":...}) are read back', () => {
   const ev = { id: 'x1', kind: 'request', model: 'm', tsMs: 1, inputTokens: 1, outputTokens: 1 };
   assert.equal(extractUsageEvents(JSON.stringify({ 'tallyscope-ai': 1, event: ev })).length, 1);
 });
+
+test('receiver: /health reports its version; /shutdown is guarded and closes the server', async () => {
+  const l = new Ledger();
+  let down = false;
+  const r = await startReceiver(l, { port: 0, version: '9.9.9', onShutdown: () => { down = true; } });
+  const base = `http://127.0.0.1:${r.port}`;
+  try {
+    assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true, version: '9.9.9' });
+    // A web page cannot do this: no custom header, or an Origin, or a GET, is refused.
+    assert.equal((await fetch(base + '/shutdown', { method: 'POST' })).status, 403);
+    assert.equal((await fetch(base + '/shutdown', { method: 'POST', headers: { 'x-tallyscope-shutdown': '1', origin: 'https://evil.example' } })).status, 403);
+    assert.equal((await fetch(base + '/shutdown', { headers: { 'x-tallyscope-shutdown': '1' } })).status, 403);
+    assert.equal((await fetch(base + '/health')).status, 200); // still up
+    assert.equal((await fetch(base + '/shutdown', { method: 'POST', headers: { 'x-tallyscope-shutdown': '1' } })).status, 200);
+    await new Promise((res) => setTimeout(res, 100));
+    assert.equal(down, true);
+    await assert.rejects(fetch(base + '/health'));
+  } finally { await r.close(); }
+});
