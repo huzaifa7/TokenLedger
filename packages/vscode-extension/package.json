@@ -3,12 +3,16 @@
   "displayName": "Tallyscope AI",
   "description": "Local-first Claude Code usage and cost dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
   "version": "0.0.2",
-  "publisher": "tallyscope-dev",
+  "publisher": "huzaifa-dev",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/huzaifa7/tallyscope-ai.git" },
+  "repository": { "type": "git", "url": "https://github.com/huzaifa7/tallyscope-ai.git", "directory": "packages/vscode-extension" },
   "bugs": { "url": "https://github.com/huzaifa7/tallyscope-ai/issues" },
   "homepage": "https://github.com/huzaifa7/tallyscope-ai#readme",
-  "categories": ["Other"],
+  "icon": "media/icon.png",
+  "galleryBanner": { "color": "#171929", "theme": "dark" },
+  "categories": ["Visualization", "Other"],
+  "keywords": ["claude", "claude code", "ai", "llm", "tokens", "usage", "cost", "telemetry", "opentelemetry", "otlp", "dashboard"],
+  "qna": false,
   "engines": {
     "vscode": "^1.100.0"
   },
@@ -19,7 +23,7 @@
   "scripts": {
     "build": "node build.js",
     "vscode:prepublish": "node build.js",
-    "package": "vsce package --no-dependencies"
+    "package": "vsce package --no-dependencies --baseContentUrl https://github.com/huzaifa7/tallyscope-ai/blob/main/packages/vscode-extension --baseImagesUrl https://github.com/huzaifa7/tallyscope-ai/raw/main/packages/vscode-extension"
   },
   "contributes": {
     "commands": [
