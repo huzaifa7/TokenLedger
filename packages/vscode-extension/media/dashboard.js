@@ -1,4 +1,4 @@
-/* TokenLedger dashboard page. Renders the payload built by core/src/dashboard.js.
+/* Tallyscope AI dashboard page. Renders the payload built by core/src/dashboard.js.
    Strings from the data (model names, tool names, ...) are untrusted: only textContent / append(string) is used. */
 (function () {
   'use strict';
@@ -402,7 +402,7 @@
     lastWidth = document.body.clientWidth;
     const d = data;
     app.append(
-      h('div', { class: 'head' }, h('h1', { text: 'TokenLedger' }), h('span', { class: 'muted', text: 'Claude Code usage from local telemetry. ' + d.title + '.' })),
+      h('div', { class: 'head' }, h('h1', { text: 'Tallyscope AI' }), h('span', { class: 'muted', text: 'Claude Code usage from local telemetry. ' + d.title + '.' })),
       filters(), tiles());
     const cards = [
       card('c8', 'Reported cost over time, by model', d.unit === 'hour' ? 'Per hour, today' : 'Per day', costOverTime, costTable()),

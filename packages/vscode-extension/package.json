@@ -1,25 +1,63 @@
 {
-  "name": "tokenledger-vscode",
-  "displayName": "TokenLedger",
+  "name": "tallyscope-ai",
+  "displayName": "Tallyscope AI",
+  "description": "Local-first Claude Code usage and cost dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
   "version": "0.0.1",
-  "publisher": "tokenledger-dev",
-  "engines": { "vscode": "^1.100.0" },
-  "main": "./extension.js",
-  "activationEvents": ["onStartupFinished"],
-  "dependencies": { "@tokenledger/core": "*" },
+  "publisher": "tallyscope-dev",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/huzaifa7/TokenLedger.git" },
+  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "scripts": {
+    "build": "node build.js",
+    "vscode:prepublish": "node build.js",
+    "package": "vsce package --no-dependencies"
+  },
   "contributes": {
     "commands": [
-      { "command": "tokenledger.startReceiver", "title": "TokenLedger: Start receiver" },
-      { "command": "tokenledger.openDashboard", "title": "TokenLedger: Open dashboard" },
-      { "command": "tokenledger.showSummary", "title": "TokenLedger: Show usage summary" }
+      {
+        "command": "tallyscope.startReceiver",
+        "title": "Tallyscope AI: Start receiver"
+      },
+      {
+        "command": "tallyscope.openDashboard",
+        "title": "Tallyscope AI: Open dashboard"
+      },
+      {
+        "command": "tallyscope.showSummary",
+        "title": "Tallyscope AI: Show usage summary"
+      }
     ],
     "configuration": {
-      "title": "TokenLedger",
+      "title": "Tallyscope AI",
       "properties": {
-        "tokenledger.file": { "type": "string", "default": "", "description": "Usage file written by the receiver. Empty = ~/.tokenledger/usage.jsonl" },
-        "tokenledger.port": { "type": "number", "default": 4318, "description": "Local OTLP/HTTP receiver port." },
-        "tokenledger.autostart": { "type": "boolean", "default": true, "description": "Start the receiver when VS Code starts, if it isn't already running. It keeps running after VS Code closes." }
+        "tallyscope.file": {
+          "type": "string",
+          "default": "",
+          "description": "Usage file written by the receiver. Empty = ~/.tallyscope-ai/usage.jsonl"
+        },
+        "tallyscope.port": {
+          "type": "number",
+          "default": 4318,
+          "description": "Local OTLP/HTTP receiver port."
+        },
+        "tallyscope.autostart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Start the receiver when VS Code starts, if it isn't already running. It keeps running after VS Code closes. Requires Node.js on PATH."
+        }
       }
     }
+  },
+  "devDependencies": {
+    "tallyscope-ai-core": "*",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2"
   }
 }

@@ -1,6 +1,13 @@
 {
-  "name": "tokenledger",
+  "name": "tallyscope-ai-workspace",
   "private": true,
-  "workspaces": ["packages/*"],
-  "scripts": { "test": "node --test packages/core/test/*.test.js" }
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test packages/core/test/*.test.js",
+    "build": "npm run build -w tallyscope-ai",
+    "package": "npm run build -w tallyscope-ai && npm run package -w tallyscope-ai"
+  }
 }

@@ -9,7 +9,7 @@ function getHtml({ nonce, cspSource, cssUri, jsUri }) {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${cspSource}; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TokenLedger</title>
+<title>Tallyscope AI</title>
 <link rel="stylesheet" href="${cssUri}">
 </head>
 <body>

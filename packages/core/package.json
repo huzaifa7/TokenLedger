@@ -1,7 +1,7 @@
 {
-  "name": "@tokenledger/core",
+  "name": "tallyscope-ai-core",
   "version": "0.0.1",
   "main": "src/index.js",
-  "bin": { "tokenledger": "bin/tokenledger.js" },
+  "bin": { "tallyscope-ai": "bin/tallyscope-ai.js" },
   "license": "MIT"
 }

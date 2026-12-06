@@ -1,4 +1,4 @@
-/* TokenLedger dashboard. Palette: dataviz reference palette, validated (6 categorical slots, light + dark).
+/* Tallyscope AI dashboard. Palette: dataviz reference palette, validated (6 categorical slots, light + dark).
    Colour is only ever applied through classes and CSS variables (the webview CSP forbids inline styles). */
 
 :root, body.vscode-light, body.vscode-high-contrast-light {
