@@ -2,6 +2,10 @@
 
 Local-first token usage tracking for AI coding agents.
 
+![Tallyscope AI dashboard, shown with sample data](packages/vscode-extension/media/dashboard.png)
+
+*Sample data.*
+
 - `packages/core`: VS Code-independent ingest, ledger and receiver for Claude Code OpenTelemetry (`npm test`; CLI: `node packages/core/bin/tallyscope-ai.js <otel-logs.jsonl>`).
 - `packages/vscode-extension`: status bar (today's reported cost and requests), a dashboard panel and a text summary. Tails the usage file. The receiver starts automatically when VS Code starts (setting `tallyscope.autostart`), or run `Tallyscope AI: Start receiver`; it is detached, so it keeps collecting after VS Code closes. See Install below.
 - `archive/copilot-core`: snapshot of the descoped Copilot span parser, normaliser and tests. Not wired in; safe to delete once committed history exists.
