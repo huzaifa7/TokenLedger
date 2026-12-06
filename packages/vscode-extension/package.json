@@ -16,7 +16,8 @@
       "title": "TokenLedger",
       "properties": {
         "tokenledger.file": { "type": "string", "default": "", "description": "Usage file written by the receiver. Empty = ~/.tokenledger/usage.jsonl" },
-        "tokenledger.port": { "type": "number", "default": 4318, "description": "Local OTLP/HTTP receiver port." }
+        "tokenledger.port": { "type": "number", "default": 4318, "description": "Local OTLP/HTTP receiver port." },
+        "tokenledger.autostart": { "type": "boolean", "default": true, "description": "Start the receiver when VS Code starts, if it isn't already running. It keeps running after VS Code closes." }
       }
     }
   }

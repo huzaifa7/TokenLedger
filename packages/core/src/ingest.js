@@ -5,12 +5,30 @@ const { attrsToObject, toMs } = require('./parse');
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
-/** Claude Code `claude_code.api_request` log event -> UsageEvent. Input EXCLUDES cache tokens. */
+/**
+ * `api_request` (success, carries tokens) and `api_error` (failed attempt, no tokens) -> UsageEvent.
+ * Input EXCLUDES cache tokens. Errors are keyed per attempt so retries of one request stay distinct.
+ */
 function logToUsageEvent(a, resource, tsNano) {
   const name = String(a['event.name'] ?? '').replace(/^claude_code\./, '');
+  if (name === 'api_error') {
+    if (!a['request_id']) return null;
+    return {
+      kind: 'error',
+      id: `${a['request_id']}#${a['attempt'] ?? 0}`,
+      tsMs: toMs(tsNano) ?? Date.parse(a['event.timestamp']) ?? undefined,
+      durationMs: typeof a['duration_ms'] === 'number' ? a['duration_ms'] : undefined,
+      sessionId: a['session.id'],
+      model: a['model'],
+      statusCode: typeof a['status_code'] === 'number' ? a['status_code'] : undefined,
+      error: a['error'],
+      querySource: a['query_source'],
+    };
+  }
   if (name !== 'api_request') return null;
   const id = a['request_id'] ?? a['client_request_id'];
   return {
+    kind: 'request',
     id,
     tsMs: toMs(tsNano) ?? Date.parse(a['event.timestamp']) ?? undefined,
     durationMs: typeof a['duration_ms'] === 'number' ? a['duration_ms'] : undefined,
