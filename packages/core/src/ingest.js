@@ -4,6 +4,8 @@
 const { attrsToObject, toMs } = require('./parse');
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const numish = (v) => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : undefined; };
+const str = (v) => (typeof v === 'string' && v ? v : undefined);
 
 /**
  * `api_request` (success, carries tokens) and `api_error` (failed attempt, no tokens) -> UsageEvent.
@@ -23,6 +25,22 @@ function logToUsageEvent(a, resource, tsNano) {
       statusCode: typeof a['status_code'] === 'number' ? a['status_code'] : undefined,
       error: a['error'],
       querySource: a['query_source'],
+      promptId: str(a['prompt.id']),
+    };
+  }
+  if (name === 'tool_result') {
+    // Tool name, outcome and timing only. Tool input/output content is never copied.
+    const id = a['tool_use_id'];
+    if (!id) return null;
+    return {
+      kind: 'tool',
+      id,
+      tsMs: toMs(tsNano) ?? Date.parse(a['event.timestamp']) ?? undefined,
+      sessionId: a['session.id'],
+      promptId: str(a['prompt.id']),
+      tool: str(a['tool_name']),
+      success: a['success'] === true || a['success'] === 'true',
+      durationMs: numish(a['duration_ms']),
     };
   }
   if (name !== 'api_request') return null;
@@ -41,6 +59,12 @@ function logToUsageEvent(a, resource, tsNano) {
     cacheWriteTokens: num(a['cache_creation_tokens']),
     costUsd: typeof a['cost_usd'] === 'number' ? a['cost_usd'] : undefined,
     querySource: a['query_source'], // main | sdk | auxiliary | generate_session_title ...
+    promptId: str(a['prompt.id']), // groups every request made for one user prompt
+    ttftMs: typeof a['ttft_ms'] === 'number' ? a['ttft_ms'] : undefined,
+    effort: str(a['effort']),
+    speed: str(a['speed']),
+    cacheWrite5mTokens: num(a['cache_creation_5m_tokens']),
+    cacheWrite1hTokens: num(a['cache_creation_1h_tokens']),
   };
 }
 
