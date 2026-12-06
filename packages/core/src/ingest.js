@@ -74,7 +74,7 @@ function extractUsageEvents(text) {
   if (!t) return [];
   let obj;
   try { obj = JSON.parse(t); } catch { return []; }
-  if ((obj.tallyscope === 1 || obj.tokenledger === 1) && obj.event && obj.event.id) return [obj.event]; // line written by store.js
+  if (obj['tallyscope-ai'] === 1 && obj.event && obj.event.id) return [obj.event]; // line written by store.js
   const out = [];
   if (Array.isArray(obj.resourceLogs)) {
     for (const rl of obj.resourceLogs) {
