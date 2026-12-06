@@ -10,6 +10,7 @@
   "contributes": {
     "commands": [
       { "command": "tokenledger.startReceiver", "title": "TokenLedger: Start receiver" },
+      { "command": "tokenledger.openDashboard", "title": "TokenLedger: Open dashboard" },
       { "command": "tokenledger.showSummary", "title": "TokenLedger: Show usage summary" }
     ],
     "configuration": {

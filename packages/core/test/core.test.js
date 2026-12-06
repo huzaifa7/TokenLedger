@@ -104,3 +104,28 @@ test('api_error: counted as errors, not requests; retries of one request stay di
   assert.equal(s.total.costUsd, 0.0183468);
   assert.equal(s.byQuerySource.sdk.errors, 2);
 });
+
+// Real shape: tool_result log (duration arrives as a numeric string; no tool input/output is ever stored).
+const toolResult = (o = {}) => ({ resourceLogs: [{ resource: { attributes: [] }, scopeLogs: [{ logRecords: [{
+  timeUnixNano: '1796578375652000000', body: { stringValue: 'claude_code.tool_result' },
+  attributes: Object.entries({ 'event.name': 'tool_result', 'session.id': 'sess-1', 'prompt.id': 'p1', tool_name: 'Glob', tool_use_id: 'toolu_1', success: 'true', duration_ms: '96', tool_input_size_bytes: 40, tool_result_size_bytes: 900, ...o })
+    .map(([key, v]) => ({ key, value: typeof v === 'string' ? { stringValue: v } : { intValue: String(v) } })) }] }] }] });
+
+test('dashboard fields: promptId, ttft, effort, speed, cache-write split are stored on requests', () => {
+  const [e] = extractUsageEvents(JSON.stringify(cc({ 'prompt.id': 'p1', ttft_ms: 1262, effort: 'medium', speed: 'normal', cache_creation_5m_tokens: 100, cache_creation_1h_tokens: 1076 })));
+  assert.equal(e.promptId, 'p1'); assert.equal(e.ttftMs, 1262); assert.equal(e.effort, 'medium'); assert.equal(e.speed, 'normal');
+  assert.equal(e.cacheWrite5mTokens, 100); assert.equal(e.cacheWrite1hTokens, 1076);
+  const [h] = extractUsageEvents(JSON.stringify(cc(title))); // helper calls carry no prompt.id
+  assert.equal(h.promptId, undefined);
+});
+test('tool_result: stored as kind=tool (name, outcome, timing only), never counted as a request', () => {
+  const l = new Ledger();
+  for (const b of [cc({ 'prompt.id': 'p1' }), toolResult(), toolResult(), toolResult({ tool_use_id: 'toolu_2', success: 'false', duration_ms: '4' })])
+    for (const e of extractUsageEvents(JSON.stringify(b))) l.add(e);
+  const s = l.summary();
+  assert.equal(s.total.requests, 1);
+  assert.deepEqual(s.byTool, { Glob: { calls: 2, failures: 1, durationMs: 100 } });
+  const tool = [...l.events.values()].find((e) => e.kind === 'tool');
+  assert.deepEqual(Object.keys(tool).sort(), ['durationMs', 'id', 'kind', 'promptId', 'sessionId', 'success', 'tool', 'tsMs']); // no sizes, no inputs
+  assert.equal(Object.keys(s.byModel).includes('unknown'), false); // tool events don't create a phantom model bucket
+});

@@ -21,9 +21,14 @@ class Ledger {
   has(id) { return this.events.has(id); }
   add(e) { if (e.id) this.events.set(e.id, e); else this.events.set(Symbol(), e); }
   summary(filter = () => true) {
-    const total = emptyTotals(), byModel = {}, byDay = {}, bySession = {}, byQuerySource = {};
+    const total = emptyTotals(), byModel = {}, byDay = {}, bySession = {}, byQuerySource = {}, byTool = {};
     for (const e of this.events.values()) {
       if (!filter(e)) continue;
+      if (e.kind === 'tool') { // tool calls are their own series: never requests, tokens or cost
+        const t = (byTool[e.tool ?? 'unknown'] ??= { calls: 0, failures: 0, durationMs: 0 });
+        t.calls++; if (!e.success) t.failures++; t.durationMs += e.durationMs ?? 0;
+        continue;
+      }
       add(total, e);
       add((byModel[e.model ?? 'unknown'] ??= emptyTotals()), e);
       add((byDay[day(e.tsMs)] ??= emptyTotals()), e);
@@ -31,10 +36,10 @@ class Ledger {
       add((byQuerySource[e.querySource ?? "unknown"] ??= emptyTotals()), e);
     }
     for (const t of [total, ...Object.values(byModel), ...Object.values(byQuerySource)]) t.cacheHitRatio = t.promptTokens ? t.cacheReadTokens / t.promptTokens : 0;
-    return { total, byModel, byDay, bySession, byQuerySource };
+    return { total, byModel, byDay, bySession, byQuerySource, byTool };
   }
   recent(n = 10) {
-    return [...this.events.values()].sort((a, b) => (b.tsMs ?? 0) - (a.tsMs ?? 0)).slice(0, n);
+    return [...this.events.values()].filter((e) => e.kind !== 'tool' && e.kind !== 'error').sort((a, b) => (b.tsMs ?? 0) - (a.tsMs ?? 0)).slice(0, n);
   }
 }
 module.exports = { Ledger };

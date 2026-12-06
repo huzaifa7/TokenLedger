@@ -1,8 +1,9 @@
 'use strict';
 const vscode = require('vscode');
-const path = require('path');
+const crypto = require('crypto');
 const { spawn } = require('child_process');
-const { Ledger, FileTailer, defaultDataFile } = require('@tokenledger/core');
+const { getHtml } = require('./dashboard');
+const { Ledger, FileTailer, defaultDataFile, buildDashboard } = require('@tokenledger/core');
 
 const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n));
 const cfg = () => vscode.workspace.getConfiguration('tokenledger');
@@ -11,9 +12,11 @@ function activate(ctx) {
   const ledger = new Ledger();
   const out = vscode.window.createOutputChannel('TokenLedger');
   const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  bar.command = 'tokenledger.showSummary';
+  bar.command = 'tokenledger.openDashboard';
   bar.show();
   let tailer;
+  let panel; // the dashboard webview, at most one
+  let dashRange = 'today'; // today | 7d | 30d, chosen on the page
 
   const dataFile = () => cfg().get('file') || defaultDataFile();
   const port = () => cfg().get('port') || 4318;
@@ -25,7 +28,30 @@ function activate(ctx) {
     tailer.poll();
     const t = ledger.summary((e) => (e.tsMs ?? 0) >= startOfToday()).total;
     bar.text = `$(pulse) $${t.costUsd.toFixed(2)} · ${t.requests} req`;
-    bar.tooltip = `Today, Claude Code telemetry from ${f}. Cost is as reported by Claude Code. Click for details.`;
+    bar.tooltip = `Today, Claude Code telemetry from ${f}. Cost is as reported by Claude Code. Click to open the dashboard.`;
+    postData();
+  }
+
+  function postData() {
+    if (!panel) return;
+    panel.webview.postMessage({ type: 'data', data: buildDashboard([...ledger.events.values()], { range: dashRange, now: Date.now() }) });
+  }
+
+  function openDashboard() {
+    if (panel) { panel.reveal(); return; }
+    const media = vscode.Uri.joinPath(ctx.extensionUri, 'media');
+    panel = vscode.window.createWebviewPanel('tokenledger.dashboard', 'TokenLedger', vscode.ViewColumn.Active,
+      { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
+    const uri = (f) => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, f)).toString();
+    panel.webview.html = getHtml({ nonce: crypto.randomBytes(16).toString('hex'), cspSource: panel.webview.cspSource, cssUri: uri('dashboard.css'), jsUri: uri('dashboard.js') });
+    panel.webview.onDidReceiveMessage((m) => {
+      if (m?.type === 'ready' || m?.type === 'range') {
+        const r = m.type === 'range' ? m.value : m.range;
+        if (['today', '7d', '30d'].includes(r)) dashRange = r;
+        refresh(); // also posts fresh data for the chosen range
+      }
+    });
+    panel.onDidDispose(() => { panel = undefined; });
   }
 
   async function receiverUp() {
@@ -48,6 +74,8 @@ function activate(ctx) {
   ctx.subscriptions.push(
     bar, out,
     vscode.commands.registerCommand('tokenledger.startReceiver', () => startReceiver()),
+    vscode.commands.registerCommand('tokenledger.openDashboard', openDashboard),
+    { dispose: () => panel?.dispose() },
     vscode.commands.registerCommand('tokenledger.showSummary', async () => {
       refresh();
       const s = ledger.summary();
