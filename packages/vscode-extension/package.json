@@ -1,0 +1,23 @@
+{
+  "name": "tokenledger-vscode",
+  "displayName": "TokenLedger",
+  "version": "0.0.1",
+  "publisher": "tokenledger-dev",
+  "engines": { "vscode": "^1.100.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "dependencies": { "@tokenledger/core": "*" },
+  "contributes": {
+    "commands": [
+      { "command": "tokenledger.startReceiver", "title": "TokenLedger: Start receiver" },
+      { "command": "tokenledger.showSummary", "title": "TokenLedger: Show usage summary" }
+    ],
+    "configuration": {
+      "title": "TokenLedger",
+      "properties": {
+        "tokenledger.file": { "type": "string", "default": "", "description": "Usage file written by the receiver. Empty = ~/.tokenledger/usage.jsonl" },
+        "tokenledger.port": { "type": "number", "default": 4318, "description": "Local OTLP/HTTP receiver port." }
+      }
+    }
+  }
+}
