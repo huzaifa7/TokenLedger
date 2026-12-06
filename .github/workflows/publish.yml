@@ -1,0 +1,47 @@
+name: Publish to VS Code Marketplace
+
+# Runs only when a version tag such as v0.0.3 is pushed. Authentication is Marketplace Trusted Publishing
+# (OIDC): there is no PAT or other stored secret. The policy lives on the Marketplace publisher page and
+# must match this repository, this file name (publish.yml) and the environment name below.
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Optional GitHub environment: add required reviewers in the repo settings to approve each release.
+    # If you create a policy with an Environment value, it must equal this name exactly.
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write # lets the job request the OIDC token that the Marketplace exchanges for a 15-minute credential
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - name: Tag must match the extension version
+        run: |
+          VERSION=$(node -p "require('./packages/vscode-extension/package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version v${VERSION}" >&2
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Build the .vsix
+        run: npm run package
+
+      - name: Publish with Trusted Publishing (OIDC)
+        run: npx vsce publish --oidc --packagePath "packages/vscode-extension/tallyscope-ai-${VERSION}.vsix"
+
+      - name: Keep the .vsix with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: tallyscope-ai-${{ env.VERSION }}.vsix
+          path: packages/vscode-extension/tallyscope-ai-${{ env.VERSION }}.vsix
