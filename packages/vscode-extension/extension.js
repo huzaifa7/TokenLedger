@@ -54,6 +54,7 @@ Click to open the dashboard.`;
     const uri = (f) => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, f)).toString();
     panel.webview.html = getHtml({ nonce: crypto.randomBytes(16).toString('hex'), cspSource: panel.webview.cspSource, cssUri: uri('dashboard.css'), jsUri: uri('dashboard.js') });
     panel.webview.onDidReceiveMessage((m) => {
+      if (m?.type === 'configureCopilot') { configureCopilot(); return; }
       if (m?.type === 'ready' || m?.type === 'range' || m?.type === 'source') {
         const r = m.type === 'range' ? m.value : m.range;
         if (['today', '7d', '30d'].includes(r)) dashRange = r;
