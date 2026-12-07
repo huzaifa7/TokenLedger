@@ -1,0 +1,1931 @@
+{
+ "resourceSpans": [
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.namespace",
+      "value": {
+       "stringValue": "namespace-1"
+      }
+     },
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "vscode-agent-host"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "vscode.agent-host"
+     },
+     "spans": [
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "0000000000000002",
+       "name": "vscode.agent_host.session",
+       "kind": 1,
+       "startTimeUnixNano": "1796668624782000000",
+       "endTimeUnixNano": "1796668624782000000",
+       "attributes": [
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "vscode.agent_host.session.uri",
+         "value": {
+          "stringValue": "uri-1"
+         }
+        },
+        {
+         "key": "vscode.agent_host.timingSchemaVersion",
+         "value": {
+          "doubleValue": 1
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "github-copilot"
+      }
+     },
+     {
+      "key": "service.instance.id",
+      "value": {
+       "stringValue": "id-1"
+      }
+     },
+     {
+      "key": "service.version",
+      "value": {
+       "stringValue": "1.0.116"
+      }
+     },
+     {
+      "key": "service.namespace",
+      "value": {
+       "stringValue": "namespace-1"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "github.copilot"
+     },
+     "spans": [
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000000000004",
+       "parentSpanId": "0000000000000005",
+       "name": "session.timing.construction_input",
+       "kind": 1,
+       "startTimeUnixNano": "1796668624477664900",
+       "endTimeUnixNano": "1796668624477664900",
+       "attributes": [
+        {
+         "key": "github.copilot.session.timing.phase",
+         "value": {
+          "stringValue": "phase-1"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.start_offset_ms",
+         "value": {
+          "intValue": "6"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.duration_ms",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.ordinal",
+         "value": {
+          "intValue": "0"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000000000006",
+       "parentSpanId": "0000000000000005",
+       "name": "session.timing.construction_lock",
+       "kind": 1,
+       "startTimeUnixNano": "1796668624477664900",
+       "endTimeUnixNano": "1796668624477664900",
+       "attributes": [
+        {
+         "key": "github.copilot.session.timing.phase",
+         "value": {
+          "stringValue": "phase-2"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.start_offset_ms",
+         "value": {
+          "intValue": "6"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.duration_ms",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.ordinal",
+         "value": {
+          "intValue": "0"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000000000007",
+       "parentSpanId": "0000000000000005",
+       "name": "session.timing.construction_options",
+       "kind": 1,
+       "startTimeUnixNano": "1796668624478664900",
+       "endTimeUnixNano": "1796668624478664900",
+       "attributes": [
+        {
+         "key": "github.copilot.session.timing.phase",
+         "value": {
+          "stringValue": "phase-3"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.start_offset_ms",
+         "value": {
+          "intValue": "7"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.duration_ms",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.ordinal",
+         "value": {
+          "intValue": "0"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000000000008",
+       "parentSpanId": "0000000000000005",
+       "name": "session.timing.native_session_materialization",
+       "kind": 1,
+       "startTimeUnixNano": "1796668624478664900",
+       "endTimeUnixNano": "1796668624484664900",
+       "attributes": [
+        {
+         "key": "github.copilot.session.timing.phase",
+         "value": {
+          "stringValue": "phase-4"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.start_offset_ms",
+         "value": {
+          "intValue": "7"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.duration_ms",
+         "value": {
+          "intValue": "6"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.ordinal",
+         "value": {
+          "intValue": "0"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000000000009",
+       "parentSpanId": "0000000000000005",
+       "name": "session.timing.construction_plan_parse",
+       "kind": 1,
+       "startTimeUnixNano": "1796668624484664900",
+       "endTimeUnixNano": "1796668624484664900",
+       "attributes": [
+        {
+         "key": "github.copilot.session.timing.phase",
+         "value": {
+          "stringValue": "phase-5"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.start_offset_ms",
+         "value": {
+          "intValue": "13"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.duration_ms",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "github.copilot.session.timing.ordinal",
+         "value": {
+          "intValue": "0"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000000b",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool view",
+       "kind": 1,
+       "startTimeUnixNano": "1796668651934000000",
+       "endTimeUnixNano": "1796668652019000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "view"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000000d",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool view",
+       "kind": 1,
+       "startTimeUnixNano": "1796668651935000000",
+       "endTimeUnixNano": "1796668652028000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "view"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-2"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000000e",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool glob",
+       "kind": 1,
+       "startTimeUnixNano": "1796668651935000000",
+       "endTimeUnixNano": "1796668652059000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "glob"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-3"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000000f",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool rg",
+       "kind": 1,
+       "startTimeUnixNano": "1796668651934000000",
+       "endTimeUnixNano": "1796668652117000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "rg"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-4"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000010",
+       "parentSpanId": "000000000000000c",
+       "name": "chat mai-code-2",
+       "kind": 3,
+       "startTimeUnixNano": "1796668643798000000",
+       "endTimeUnixNano": "1796668651930000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "chat"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "gen_ai.request.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.request.stream",
+         "value": {
+          "boolValue": true
+         }
+        },
+        {
+         "key": "gen_ai.request.reasoning.level",
+         "value": {
+          "stringValue": "medium"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "tool_calls"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "86624"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "260"
+         }
+        },
+        {
+         "key": "gen_ai.usage.cache_read.input_tokens",
+         "value": {
+          "intValue": "3584"
+         }
+        },
+        {
+         "key": "gen_ai.usage.reasoning.output_tokens",
+         "value": {
+          "intValue": "26"
+         }
+        },
+        {
+         "key": "gen_ai.response.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.response.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "github.copilot.service_request_id",
+         "value": {
+          "stringValue": "service_request_id-1"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 1
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 4225960000
+         }
+        },
+        {
+         "key": "github.copilot.server_duration",
+         "value": {
+          "doubleValue": 8119
+         }
+        },
+        {
+         "key": "github.copilot.initiator",
+         "value": {
+          "stringValue": "user"
+         }
+        },
+        {
+         "key": "github.copilot.turn_id",
+         "value": {
+          "stringValue": "0"
+         }
+        },
+        {
+         "key": "github.copilot.interaction_id",
+         "value": {
+          "stringValue": "interaction_id-1"
+         }
+        },
+        {
+         "key": "gen_ai.response.time_to_first_chunk",
+         "value": {
+          "doubleValue": 5.9896627
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000011",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool view",
+       "kind": 1,
+       "startTimeUnixNano": "1796668660606000000",
+       "endTimeUnixNano": "1796668660694000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "view"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-5"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000012",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool view",
+       "kind": 1,
+       "startTimeUnixNano": "1796668660606000000",
+       "endTimeUnixNano": "1796668660702000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "view"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-6"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000013",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool view",
+       "kind": 1,
+       "startTimeUnixNano": "1796668660605000000",
+       "endTimeUnixNano": "1796668660709000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "view"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-7"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000014",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool view",
+       "kind": 1,
+       "startTimeUnixNano": "1796668660606000000",
+       "endTimeUnixNano": "1796668660717000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "view"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-8"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000015",
+       "parentSpanId": "000000000000000c",
+       "name": "execute_tool view",
+       "kind": 1,
+       "startTimeUnixNano": "1796668660606000000",
+       "endTimeUnixNano": "1796668660724000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "view"
+         }
+        },
+        {
+         "key": "gen_ai.tool.call.id",
+         "value": {
+          "stringValue": "id-9"
+         }
+        },
+        {
+         "key": "gen_ai.tool.type",
+         "value": {
+          "stringValue": "function"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000016",
+       "parentSpanId": "000000000000000c",
+       "name": "chat mai-code-2",
+       "kind": 3,
+       "startTimeUnixNano": "1796668652164000000",
+       "endTimeUnixNano": "1796668660603000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "chat"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "gen_ai.request.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.request.stream",
+         "value": {
+          "boolValue": true
+         }
+        },
+        {
+         "key": "gen_ai.request.reasoning.level",
+         "value": {
+          "stringValue": "medium"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "tool_calls"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "87280"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "228"
+         }
+        },
+        {
+         "key": "gen_ai.usage.cache_read.input_tokens",
+         "value": {
+          "intValue": "86528"
+         }
+        },
+        {
+         "key": "gen_ai.usage.reasoning.output_tokens",
+         "value": {
+          "intValue": "16"
+         }
+        },
+        {
+         "key": "gen_ai.response.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.response.id",
+         "value": {
+          "stringValue": "id-2"
+         }
+        },
+        {
+         "key": "github.copilot.service_request_id",
+         "value": {
+          "stringValue": "service_request_id-2"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 1
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 310920000
+         }
+        },
+        {
+         "key": "github.copilot.server_duration",
+         "value": {
+          "doubleValue": 8427
+         }
+        },
+        {
+         "key": "github.copilot.initiator",
+         "value": {
+          "stringValue": "agent"
+         }
+        },
+        {
+         "key": "github.copilot.turn_id",
+         "value": {
+          "stringValue": "1"
+         }
+        },
+        {
+         "key": "github.copilot.interaction_id",
+         "value": {
+          "stringValue": "interaction_id-1"
+         }
+        },
+        {
+         "key": "gen_ai.response.time_to_first_chunk",
+         "value": {
+          "doubleValue": 8.311512
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000017",
+       "parentSpanId": "000000000000000c",
+       "name": "chat mai-code-2",
+       "kind": 3,
+       "startTimeUnixNano": "1796668660770000000",
+       "endTimeUnixNano": "1796668669169000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "chat"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "gen_ai.request.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.request.stream",
+         "value": {
+          "boolValue": true
+         }
+        },
+        {
+         "key": "gen_ai.request.reasoning.level",
+         "value": {
+          "stringValue": "medium"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "stop"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "90791"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "358"
+         }
+        },
+        {
+         "key": "gen_ai.usage.cache_read.input_tokens",
+         "value": {
+          "intValue": "87040"
+         }
+        },
+        {
+         "key": "gen_ai.response.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.response.id",
+         "value": {
+          "stringValue": "id-3"
+         }
+        },
+        {
+         "key": "github.copilot.service_request_id",
+         "value": {
+          "stringValue": "service_request_id-3"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 1
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 494650000
+         }
+        },
+        {
+         "key": "github.copilot.server_duration",
+         "value": {
+          "doubleValue": 8387
+         }
+        },
+        {
+         "key": "github.copilot.initiator",
+         "value": {
+          "stringValue": "agent"
+         }
+        },
+        {
+         "key": "github.copilot.turn_id",
+         "value": {
+          "stringValue": "2"
+         }
+        },
+        {
+         "key": "github.copilot.interaction_id",
+         "value": {
+          "stringValue": "interaction_id-1"
+         }
+        },
+        {
+         "key": "gen_ai.response.time_to_first_chunk",
+         "value": {
+          "doubleValue": 3.2164913
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000000c",
+       "parentSpanId": "0000000000000018",
+       "name": "invoke_agent",
+       "kind": 1,
+       "startTimeUnixNano": "1796668643665000000",
+       "endTimeUnixNano": "1796668669234000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "invoke_agent"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "github.copilot.git.repository",
+         "value": {
+          "stringValue": "REPO-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.github.org",
+         "value": {
+          "stringValue": "ORG-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.git.branch",
+         "value": {
+          "stringValue": "BRANCH-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.git.commit_sha",
+         "value": {
+          "stringValue": "COMMIT-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.context.skills",
+         "value": {
+          "stringValue": "skills-1"
+         }
+        },
+        {
+         "key": "github.copilot.context.custom_agent_names",
+         "value": {
+          "stringValue": "custom_agent_names-1"
+         }
+        },
+        {
+         "key": "github.copilot.agent.type",
+         "value": {
+          "stringValue": "builtin"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.context.mcp_server_names",
+         "value": {
+          "stringValue": "mcp_server_names-1"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "stop"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "264695"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "846"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 3
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 5031530000
+         }
+        },
+        {
+         "key": "github.copilot.turn_count",
+         "value": {
+          "intValue": "3"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "0000000000000019",
+       "parentSpanId": "000000000000001a",
+       "name": "chat mai-code-2",
+       "kind": 3,
+       "startTimeUnixNano": "1796668672519000000",
+       "endTimeUnixNano": "1796668679812000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "chat"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "gen_ai.request.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.request.stream",
+         "value": {
+          "boolValue": true
+         }
+        },
+        {
+         "key": "gen_ai.request.reasoning.level",
+         "value": {
+          "stringValue": "medium"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "stop"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "91145"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "241"
+         }
+        },
+        {
+         "key": "gen_ai.usage.cache_read.input_tokens",
+         "value": {
+          "intValue": "86528"
+         }
+        },
+        {
+         "key": "gen_ai.usage.reasoning.output_tokens",
+         "value": {
+          "intValue": "12"
+         }
+        },
+        {
+         "key": "gen_ai.response.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.response.id",
+         "value": {
+          "stringValue": "id-4"
+         }
+        },
+        {
+         "key": "github.copilot.service_request_id",
+         "value": {
+          "stringValue": "service_request_id-4"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 1
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 507420000
+         }
+        },
+        {
+         "key": "github.copilot.server_duration",
+         "value": {
+          "doubleValue": 7276
+         }
+        },
+        {
+         "key": "github.copilot.initiator",
+         "value": {
+          "stringValue": "user"
+         }
+        },
+        {
+         "key": "github.copilot.turn_id",
+         "value": {
+          "stringValue": "0"
+         }
+        },
+        {
+         "key": "github.copilot.interaction_id",
+         "value": {
+          "stringValue": "interaction_id-2"
+         }
+        },
+        {
+         "key": "gen_ai.response.time_to_first_chunk",
+         "value": {
+          "doubleValue": 4.5075161
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000001a",
+       "parentSpanId": "0000000000000018",
+       "name": "invoke_agent",
+       "kind": 1,
+       "startTimeUnixNano": "1796668672494000000",
+       "endTimeUnixNano": "1796668679878000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "invoke_agent"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "github.copilot.git.repository",
+         "value": {
+          "stringValue": "REPO-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.github.org",
+         "value": {
+          "stringValue": "ORG-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.git.branch",
+         "value": {
+          "stringValue": "BRANCH-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.git.commit_sha",
+         "value": {
+          "stringValue": "COMMIT-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.context.skills",
+         "value": {
+          "stringValue": "skills-1"
+         }
+        },
+        {
+         "key": "github.copilot.context.mcp_server_names",
+         "value": {
+          "stringValue": "mcp_server_names-1"
+         }
+        },
+        {
+         "key": "github.copilot.context.custom_agent_names",
+         "value": {
+          "stringValue": "custom_agent_names-1"
+         }
+        },
+        {
+         "key": "github.copilot.agent.type",
+         "value": {
+          "stringValue": "builtin"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "stop"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "91145"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "241"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 1
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 507420000
+         }
+        },
+        {
+         "key": "github.copilot.turn_count",
+         "value": {
+          "intValue": "1"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000001b",
+       "parentSpanId": "000000000000001c",
+       "name": "chat mai-code-2",
+       "kind": 3,
+       "startTimeUnixNano": "1796668691687000000",
+       "endTimeUnixNano": "1796668697033000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "chat"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "github"
+         }
+        },
+        {
+         "key": "gen_ai.request.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "gen_ai.request.stream",
+         "value": {
+          "boolValue": true
+         }
+        },
+        {
+         "key": "gen_ai.request.reasoning.level",
+         "value": {
+          "stringValue": "medium"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "stop"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "91410"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "5"
+         }
+        },
+        {
+         "key": "gen_ai.usage.cache_read.input_tokens",
+         "value": {
+          "intValue": "90624"
+         }
+        },
+        {
+         "key": "gen_ai.response.model",
+         "value": {
+          "stringValue": "mai-code-2"
+         }
+        },
+        {
+         "key": "gen_ai.response.id",
+         "value": {
+          "stringValue": "id-5"
+         }
+        },
+        {
+         "key": "github.copilot.service_request_id",
+         "value": {
+          "stringValue": "service_request_id-5"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 1
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 267110000
+         }
+        },
+        {
+         "key": "github.copilot.server_duration",
+         "value": {
+          "doubleValue": 5331
+         }
+        },
+        {
+         "key": "github.copilot.initiator",
+         "value": {
+          "stringValue": "user"
+         }
+        },
+        {
+         "key": "github.copilot.turn_id",
+         "value": {
+          "stringValue": "0"
+         }
+        },
+        {
+         "key": "github.copilot.interaction_id",
+         "value": {
+          "stringValue": "interaction_id-3"
+         }
+        },
+        {
+         "key": "gen_ai.response.time_to_first_chunk",
+         "value": {
+          "doubleValue": 5.2724493
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      },
+      {
+       "traceId": "0000000000000000000000000000000a",
+       "spanId": "000000000000001c",
+       "parentSpanId": "0000000000000018",
+       "name": "invoke_agent",
+       "kind": 1,
+       "startTimeUnixNano": "1796668691662000000",
+       "endTimeUnixNano": "1796668697106000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "invoke_agent"
+         }
+        },
+        {
+         "key": "gen_ai.conversation.id",
+         "value": {
+          "stringValue": "id-1"
+         }
+        },
+        {
+         "key": "github.copilot.git.repository",
+         "value": {
+          "stringValue": "REPO-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.github.org",
+         "value": {
+          "stringValue": "ORG-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.git.branch",
+         "value": {
+          "stringValue": "BRANCH-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.git.commit_sha",
+         "value": {
+          "stringValue": "COMMIT-LEAK"
+         }
+        },
+        {
+         "key": "github.copilot.context.skills",
+         "value": {
+          "stringValue": "skills-1"
+         }
+        },
+        {
+         "key": "github.copilot.context.mcp_server_names",
+         "value": {
+          "stringValue": "mcp_server_names-1"
+         }
+        },
+        {
+         "key": "github.copilot.context.custom_agent_names",
+         "value": {
+          "stringValue": "custom_agent_names-1"
+         }
+        },
+        {
+         "key": "github.copilot.agent.type",
+         "value": {
+          "stringValue": "builtin"
+         }
+        },
+        {
+         "key": "enduser.pseudo.id",
+         "value": {
+          "stringValue": "PSEUDO-ID-LEAK"
+         }
+        },
+        {
+         "key": "gen_ai.response.finish_reasons",
+         "value": {
+          "arrayValue": {
+           "values": [
+            {
+             "stringValue": "stop"
+            }
+           ]
+          }
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "91410"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "5"
+         }
+        },
+        {
+         "key": "github.copilot.cost",
+         "value": {
+          "doubleValue": 1
+         }
+        },
+        {
+         "key": "github.copilot.nano_aiu",
+         "value": {
+          "doubleValue": 267110000
+         }
+        },
+        {
+         "key": "github.copilot.turn_count",
+         "value": {
+          "intValue": "1"
+         }
+        }
+       ],
+       "status": {
+        "message": "",
+        "code": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

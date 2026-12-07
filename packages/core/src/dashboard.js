@@ -2,9 +2,13 @@
 // Pure aggregation for the dashboard: events in, one plain-JSON payload out (no VS Code, no I/O).
 // Every figure on the page comes from here, so the tiles always agree with each other.
 // Days and hours are the machine's LOCAL calendar, because "today" means the user's today.
+// One tool at a time: Claude Code spend is reported USD, GitHub Copilot spend is reported AI Credits.
+// The two units are never added together, so every "cost" figure below is in the chosen tool's unit.
 
 const isRequest = (e) => e.kind !== 'tool' && e.kind !== 'error'; // old lines have no kind: they are requests
-const costOf = (e) => e.costUsd ?? 0;
+const sourceOf = (e) => e.source ?? 'claude-code'; // lines from before Copilot support have no source
+const SOURCES = ['claude-code', 'copilot'];
+const SPEND = { 'claude-code': { unit: 'usd', of: (e) => e.costUsd ?? 0 }, copilot: { unit: 'credits', of: (e) => e.aiCredits ?? 0 } };
 const promptOf = (e) => (e.inputTokens || 0) + (e.cacheReadTokens || 0) + (e.cacheWriteTokens || 0); // Claude input excludes cache
 
 function dayStart(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
@@ -40,7 +44,7 @@ function percentile(sorted, p) { // nearest-rank
   return sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)];
 }
 
-function totals(events, a, b) {
+function totals(events, a, b, costOf) {
   const t = { cost: 0, requests: 0, errors: 0, cacheRead: 0, prompt: 0 };
   for (const e of events) {
     if (!within(e, a, b)) continue;
@@ -63,10 +67,15 @@ function foldOther(rows, n, key, sums) {
 }
 
 /**
- * @param {object[]} events   ledger events (requests, errors, tools)
- * @param {{range?:'today'|'7d'|'30d', now?:number}} [opts]
+ * @param {object[]} allEvents ledger events (requests, errors, tools) from every tool
+ * @param {{range?:'today'|'7d'|'30d', now?:number, source?:'claude-code'|'copilot'|null}} [opts]
+ *   source null/omitted = Claude Code if it has data, else the first tool that does
  */
-function buildDashboard(events, { range = 'today', now = Date.now() } = {}) {
+function buildDashboard(allEvents, { range = 'today', now = Date.now(), source = null } = {}) {
+  const sources = SOURCES.filter((s) => allEvents.some((e) => sourceOf(e) === s));
+  if (!SPEND[source]) source = sources.includes('claude-code') || !sources.length ? 'claude-code' : sources[0];
+  const events = allEvents.filter((e) => sourceOf(e) === source);
+  const costOf = SPEND[source].of;
   const w = windowFor(range, now);
   const inRange = events.filter((e) => within(e, w.start, w.end + 1));
   const reqs = inRange.filter(isRequest);
@@ -76,7 +85,7 @@ function buildDashboard(events, { range = 'today', now = Date.now() } = {}) {
   for (const e of [...events].filter(isRequest).sort((x, y) => (x.tsMs ?? 0) - (y.tsMs ?? 0)))
     if (e.model && !modelOrder.includes(e.model)) modelOrder.push(e.model);
 
-  const cur = totals(events, w.start, w.end + 1), prev = totals(events, w.prevStart, w.prevEnd);
+  const cur = totals(events, w.start, w.end + 1, costOf), prev = totals(events, w.prevStart, w.prevEnd, costOf);
 
   // time buckets
   const starts = bucketStarts(w);
@@ -95,11 +104,11 @@ function buildDashboard(events, { range = 'today', now = Date.now() } = {}) {
   const ttfts = reqs.map((e) => e.ttftMs).filter((v) => typeof v === 'number').sort((x, y) => x - y);
 
   // breakdowns
-  const model = new Map(), source = new Map(), session = new Map(), prompt = new Map(), tool = new Map(), status = new Map();
+  const model = new Map(), bySrc = new Map(), session = new Map(), prompt = new Map(), tool = new Map(), status = new Map();
   const mix = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   for (const e of reqs) {
     const m = model.get(e.model ?? 'unknown') ?? { name: e.model ?? 'unknown', cost: 0, requests: 0 }; m.cost += costOf(e); m.requests++; model.set(m.name, m);
-    const s = source.get(e.querySource ?? 'unknown') ?? { name: e.querySource ?? 'unknown', cost: 0, requests: 0 }; s.cost += costOf(e); s.requests++; source.set(s.name, s);
+    const s = bySrc.get(e.querySource ?? 'unknown') ?? { name: e.querySource ?? 'unknown', cost: 0, requests: 0 }; s.cost += costOf(e); s.requests++; bySrc.set(s.name, s);
     mix.input += e.inputTokens || 0; mix.output += e.outputTokens || 0; mix.cacheRead += e.cacheReadTokens || 0; mix.cacheWrite += e.cacheWriteTokens || 0;
     const sid = e.sessionId ?? 'unknown';
     const x = session.get(sid) ?? { id: sid, cost: 0, requests: 0, firstMs: e.tsMs, lastMs: e.tsMs, models: new Set() };
@@ -115,12 +124,14 @@ function buildDashboard(events, { range = 'today', now = Date.now() } = {}) {
       t.calls++; if (!e.success) t.failures++; if (typeof e.durationMs === 'number') { t.ms += e.durationMs; t.timed++; } tool.set(t.name, t);
       if (e.promptId && prompt.has(e.promptId)) prompt.get(e.promptId).tools++;
     } else if (e.kind === 'error') {
-      const k = e.statusCode ?? 'unknown'; status.set(k, (status.get(k) ?? 0) + 1);
+      // Claude Code errors carry an HTTP status; Copilot's carry an error type (e.g. ModelCallError) and no status.
+      const k = (source === 'copilot' ? e.error : e.statusCode) ?? 'unknown'; status.set(k, (status.get(k) ?? 0) + 1);
     }
   }
 
   return {
     range, title: w.title, prevLabel: w.prevLabel, unit: w.unit, now, start: w.start,
+    source, sources, spendUnit: SPEND[source].unit, // 'usd' | 'credits': how every cost figure is to be read
     modelOrder,
     kpi: {
       cost: { value: cur.cost, prev: prev.cost },
@@ -131,7 +142,7 @@ function buildDashboard(events, { range = 'today', now = Date.now() } = {}) {
     },
     series,
     modelShare: foldOther([...model.values()], 6, 'cost', ['cost', 'requests']),
-    bySource: foldOther([...source.values()], 7, 'cost', ['cost', 'requests']),
+    bySource: foldOther([...bySrc.values()], 7, 'cost', ['cost', 'requests']),
     tokenMix: mix,
     sessions: top([...session.values()].map((s) => ({ ...s, models: [...s.models] })), 8, 'cost'),
     tools: top([...tool.values()].map((t) => ({ name: t.name, calls: t.calls, failures: t.failures, avgMs: t.timed ? t.ms / t.timed : null })), 8, 'calls'),
@@ -139,7 +150,7 @@ function buildDashboard(events, { range = 'today', now = Date.now() } = {}) {
     prompts: top([...prompt.values()].map((p) => ({ id: p.id, cost: p.cost, requests: p.requests, tools: p.tools, startMs: p.startMs, durationMs: p.endMs - p.startMs })), 8, 'cost'),
     recent: [...reqs].sort((a, b) => b.tsMs - a.tsMs).slice(0, 20).map((e) => ({
       tsMs: e.tsMs, model: e.model, source: e.querySource, input: e.inputTokens || 0, output: e.outputTokens || 0,
-      cacheRead: e.cacheReadTokens || 0, cost: e.costUsd, ttftMs: e.ttftMs,
+      cacheRead: e.cacheReadTokens || 0, cost: source === 'copilot' ? e.aiCredits : e.costUsd, ttftMs: e.ttftMs,
     })),
   };
 }

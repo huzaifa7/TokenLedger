@@ -126,7 +126,7 @@ test('tool_result: stored as kind=tool (name, outcome, timing only), never count
   assert.equal(s.total.requests, 1);
   assert.deepEqual(s.byTool, { Glob: { calls: 2, failures: 1, durationMs: 100 } });
   const tool = [...l.events.values()].find((e) => e.kind === 'tool');
-  assert.deepEqual(Object.keys(tool).sort(), ['durationMs', 'id', 'kind', 'promptId', 'sessionId', 'success', 'tool', 'tsMs']); // no sizes, no inputs
+  assert.deepEqual(Object.keys(tool).sort(), ['durationMs', 'id', 'kind', 'promptId', 'sessionId', 'source', 'success', 'tool', 'tsMs']); // no sizes, no inputs
   assert.equal(Object.keys(s.byModel).includes('unknown'), false); // tool events don't create a phantom model bucket
 });
 
@@ -141,7 +141,7 @@ test('receiver: /health reports its version; /shutdown is guarded and closes the
   const r = await startReceiver(l, { port: 0, version: '9.9.9', onShutdown: () => { down = true; } });
   const base = `http://127.0.0.1:${r.port}`;
   try {
-    assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true, version: '9.9.9' });
+    assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true, version: '9.9.9', copilotFile: '' });
     // A web page cannot do this: no custom header, or an Origin, or a GET, is refused.
     assert.equal((await fetch(base + '/shutdown', { method: 'POST' })).status, 403);
     assert.equal((await fetch(base + '/shutdown', { method: 'POST', headers: { 'x-tallyscope-shutdown': '1', origin: 'https://evil.example' } })).status, 403);

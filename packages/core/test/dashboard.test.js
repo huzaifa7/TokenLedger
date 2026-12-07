@@ -88,3 +88,31 @@ test('payload is plain JSON and carries no identity or content', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(d)), JSON.parse(JSON.stringify(d)));
   assert.equal(JSON.stringify(d).includes('@'), false);
 });
+
+test('one tool at a time: Claude Code in USD, Copilot in AI Credits, never mixed', () => {
+  const cp = (tsMs, o = {}) => req(tsMs, { source: 'copilot', costUsd: undefined, aiCredits: 4.2, model: 'mai-code-2', querySource: 'user', ...o });
+  const ev = [req(at(0, 9)), req(at(0, 10), { source: 'claude-code' }), cp(at(0, 11)), cp(at(0, 12), { aiCredits: 0.3, querySource: 'agent' }),
+    tool(at(0, 11), { source: 'copilot', tool: 'view' }), err(at(0, 9))];
+  const c = buildDashboard(ev, { range: 'today', now: NOW }); // default: Claude Code (old lines without source count as Claude Code)
+  assert.equal(c.source, 'claude-code'); assert.equal(c.spendUnit, 'usd');
+  assert.deepEqual(c.sources, ['claude-code', 'copilot']);
+  assert.equal(c.kpi.requests.value, 2);
+  assert.ok(Math.abs(c.kpi.cost.value - 0.2) < 1e-9);
+  assert.equal(c.kpi.errors.value, 1);
+  assert.deepEqual(c.modelOrder, ['sonnet']);
+  const p = buildDashboard(ev, { range: 'today', now: NOW, source: 'copilot' });
+  assert.equal(p.source, 'copilot'); assert.equal(p.spendUnit, 'credits');
+  assert.equal(p.kpi.requests.value, 2);
+  assert.ok(Math.abs(p.kpi.cost.value - 4.5) < 1e-9); // AI Credits, not dollars
+  assert.equal(p.kpi.errors.value, 0);
+  assert.deepEqual(p.tools.map((t) => t.name), ['view']);
+  assert.deepEqual(p.bySource.map((r) => r.name).sort(), ['agent', 'user']);
+  assert.equal(p.recent[0].cost, 0.3);
+});
+
+test('no Claude Code data: the dashboard opens on Copilot; unknown source falls back', () => {
+  const ev = [req(at(0, 9), { source: 'copilot', aiCredits: 1, costUsd: undefined })];
+  assert.equal(buildDashboard(ev, { now: NOW }).source, 'copilot');
+  assert.equal(buildDashboard(ev, { now: NOW, source: 'nope' }).source, 'copilot');
+  assert.equal(buildDashboard([], { now: NOW }).source, 'claude-code');
+});

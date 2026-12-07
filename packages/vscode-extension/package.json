@@ -1,8 +1,8 @@
 {
   "name": "tallyscope-ai",
   "displayName": "Tallyscope AI",
-  "description": "Local-first Claude Code usage and cost dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
-  "version": "0.0.2",
+  "description": "Local-first Claude Code and GitHub Copilot usage dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
+  "version": "0.0.3",
   "publisher": "huzaifa-dev",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/huzaifa7/tallyscope-ai.git", "directory": "packages/vscode-extension" },
@@ -11,7 +11,7 @@
   "icon": "media/icon.png",
   "galleryBanner": { "color": "#171929", "theme": "dark" },
   "categories": ["Visualization", "Other"],
-  "keywords": ["claude", "claude code", "ai", "llm", "tokens", "usage", "cost", "telemetry", "opentelemetry", "otlp", "dashboard"],
+  "keywords": ["claude", "claude code", "github copilot", "copilot", "ai", "llm", "tokens", "usage", "cost", "telemetry", "opentelemetry", "otlp", "dashboard"],
   "qna": false,
   "engines": {
     "vscode": "^1.100.0"
@@ -38,6 +38,10 @@
       {
         "command": "tallyscope.showSummary",
         "title": "Tallyscope AI: Show usage summary"
+      },
+      {
+        "command": "tallyscope.configureCopilot",
+        "title": "Tallyscope AI: Configure GitHub Copilot"
       }
     ],
     "configuration": {
@@ -52,6 +56,11 @@
           "type": "number",
           "default": 4318,
           "description": "Local OTLP/HTTP receiver port."
+        },
+        "tallyscope.copilotFile": {
+          "type": "string",
+          "default": "",
+          "description": "Optional. A file written by GitHub Copilot's file exporter (COPILOT_OTEL_FILE_EXPORTER_PATH or chat.agentHost.otel.outfile). The receiver copies new Copilot usage from it into the usage file. Not needed when Copilot sends to the receiver over HTTP (\"Tallyscope AI: Configure GitHub Copilot\")."
         },
         "tallyscope.autostart": {
           "type": "boolean",
