@@ -6,6 +6,10 @@ A local-first dashboard for your Claude Code and GitHub Copilot usage. Nothing l
 
 *Sample data. The dashboard shows spend, requests, cache hit rate, failed attempts and time to first token, with charts by model, query source and tool, and tables of your most expensive sessions and prompts.*
 
+![The GitHub Copilot view of the dashboard, with spend in AI Credits, shown with sample data](media/dashboard-copilot.png)
+
+*Sample data. The GitHub Copilot view: the same dashboard, with spend in AI Credits as Copilot reports them.*
+
 ## Prerequisites
 
 - **Node.js on your PATH.** The extension starts a small local receiver with `node`, so `node --version` must work in a normal terminal.

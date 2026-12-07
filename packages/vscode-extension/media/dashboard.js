@@ -46,9 +46,9 @@
   // Wording that depends on which tool is shown. Titles for Claude Code are unchanged.
   const L = () => (isCredits()
     ? { tool: 'GitHub Copilot', cost: 'AI Credits', lower: 'AI Credits', share: 'AI Credits share by model', none: 'No AI Credits recorded in this period.',
-      note: 'As reported by GitHub Copilot', bySub: 'First call of each prompt (user) versus follow-up calls in a tool loop (agent). Both are included in every total.' }
+      note: 'As reported by GitHub Copilot', errTitle: 'Failed attempts by error type', bySub: 'First call of each prompt (user) versus follow-up calls in a tool loop (agent). Both are included in every total.' }
     : { tool: 'Claude Code', cost: 'Reported cost', lower: 'reported cost', share: 'Cost share by model', none: 'No cost recorded in this period.',
-      note: 'As reported by Claude Code (API-equivalent, not your bill)', bySub: 'Main conversation versus helper calls. Both are included in every total.' });
+      note: 'As reported by Claude Code (API-equivalent, not your bill)', errTitle: 'Failed attempts by HTTP status', bySub: 'Main conversation versus helper calls. Both are included in every total.' });
   function compact(v) {
     if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
     if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
@@ -373,11 +373,13 @@
   const toolTable = () => ({ head: [{ t: 'Tool' }, { t: 'Calls', r: true }, { t: 'Failures', r: true }, { t: 'Failure rate', r: true }, { t: 'Avg duration', r: true }],
     rows: data.tools.map((t) => [t.name, nf.format(t.calls), nf.format(t.failures), pct(t.calls ? t.failures / t.calls : 0, 0), dur(t.avgMs)]), empty: 'No tool calls in this period. Tool usage is recorded from this version on.' });
 
+  // Claude Code failures are keyed by HTTP status (a number), Copilot's by error type (a string such as ModelCallError).
+  const errName = (code) => (code === 'unknown' ? (isCredits() ? 'Unknown error' : 'No status') : typeof code === 'number' ? 'HTTP ' + code : String(code));
   function errorsChart(body) {
-    hbars(body, data.errorsByStatus.map((e) => ({ name: e.code === 'unknown' ? 'No status' : 'HTTP ' + e.code, vals: [e.count], tip: { title: 'HTTP ' + e.code, rows: [{ label: 'Failed attempts', value: nf.format(e.count) }] } })),
-      [{ head: 'Failed attempts', fmt: (v) => nf.format(v), cls: 'fbad' }], { label: 'Failed attempts by HTTP status' });
+    hbars(body, data.errorsByStatus.map((e) => ({ name: errName(e.code), vals: [e.count], tip: { title: errName(e.code), rows: [{ label: 'Failed attempts', value: nf.format(e.count) }] } })),
+      [{ head: 'Failed attempts', fmt: (v) => nf.format(v), cls: 'fbad' }], { label: L().errTitle });
   }
-  const errTable = () => ({ head: [{ t: 'HTTP status' }, { t: 'Failed attempts', r: true }], rows: data.errorsByStatus.map((e) => [String(e.code), nf.format(e.count)]) });
+  const errTable = () => ({ head: [{ t: isCredits() ? 'Error type' : 'HTTP status' }, { t: 'Failed attempts', r: true }], rows: data.errorsByStatus.map((e) => [errName(e.code), nf.format(e.count)]) });
 
   // ---------- tables that are the chart ----------
   function sessionsSpec() {
@@ -397,7 +399,7 @@
   }
 
   // ---------- page ----------
-  const ACCENT = { 'Reported cost over time, by model': 'orange', 'AI Credits over time, by model': 'orange', 'Cost share by model': 'magenta', 'AI Credits share by model': 'magenta', 'AI Credits and requests by query source': 'green', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Failed attempts by HTTP status': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan' };
+  const ACCENT = { 'Reported cost over time, by model': 'orange', 'AI Credits over time, by model': 'orange', 'Cost share by model': 'magenta', 'AI Credits share by model': 'magenta', 'AI Credits and requests by query source': 'green', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Failed attempts by HTTP status': 'red', 'Failed attempts by error type': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan' };
   function card(cls, title, sub, draw, spec) {
     cls = cls + ' a-' + (ACCENT[title] || 'blue'); // grid class plus the heading accent colour
     const body = h('div', { class: 'body' });
@@ -437,7 +439,7 @@
       card('c6', (isCredits() ? 'AI Credits' : 'Cost') + ' and requests by query source', L().bySub, bySource, sourceTable()),
       card('c6', 'Tool usage', 'Calls per tool. Failures are flagged beside the tool.', toolsChart, toolTable()),
     ];
-    if (d.errorsByStatus.length) cards.push(card('c6', 'Failed attempts by HTTP status', 'Attempts that returned an error. Not counted as requests.', errorsChart, errTable()));
+    if (d.errorsByStatus.length) cards.push(card('c6', L().errTitle, isCredits() ? 'Model calls that failed, retries included. Not counted as requests, and no AI Credits are reported for them.' : 'Attempts that returned an error. Not counted as requests.', errorsChart, errTable()));
     cards.push(
       card('c6', 'Most expensive sessions', 'Top 8 by ' + L().lower, (b) => b.append(table(sessionsSpec())), null),
       card('c12', 'Most expensive prompts', 'Everything one prompt triggered, grouped by prompt ID. Top 8 by ' + L().lower + '.', (b) => b.append(table(promptsSpec())), null),

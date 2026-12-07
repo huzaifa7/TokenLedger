@@ -124,7 +124,8 @@ function buildDashboard(allEvents, { range = 'today', now = Date.now(), source =
       t.calls++; if (!e.success) t.failures++; if (typeof e.durationMs === 'number') { t.ms += e.durationMs; t.timed++; } tool.set(t.name, t);
       if (e.promptId && prompt.has(e.promptId)) prompt.get(e.promptId).tools++;
     } else if (e.kind === 'error') {
-      const k = e.statusCode ?? 'unknown'; status.set(k, (status.get(k) ?? 0) + 1);
+      // Claude Code errors carry an HTTP status; Copilot's carry an error type (e.g. ModelCallError) and no status.
+      const k = (source === 'copilot' ? e.error : e.statusCode) ?? 'unknown'; status.set(k, (status.get(k) ?? 0) + 1);
     }
   }
 

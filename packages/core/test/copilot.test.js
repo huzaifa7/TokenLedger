@@ -98,17 +98,22 @@ test('spans from other tools (e.g. Claude Code traces) are not counted', () => {
   assert.deepEqual(extractUsageEvents(JSON.stringify(body)), []);
 });
 
-test('failed Copilot chat span -> kind error, not a request (SYNTHETIC: no real failure captured yet)', () => {
-  const body = JSON.parse(otlp);
-  const rs = body.resourceSpans.find((r) => r.resource.attributes.some((a) => a.value.stringValue === 'github-copilot'));
-  const chat = rs.scopeSpans.flatMap((s) => s.spans).find((s) => s.name.startsWith('chat'));
-  chat.status = { code: 2, message: 'x' };
-  chat.attributes.push({ key: 'error.type', value: { stringValue: 'rate_limited' } });
-  const ev = extractUsageEvents(JSON.stringify(body));
-  const err = ev.find((e) => e.kind === 'error');
-  assert.equal(err.error, 'rate_limited');
-  assert.equal(err.aiCredits, undefined);
-  assert.equal(ev.filter((e) => e.kind === 'request').length, 4);
+test('failed Copilot prompt (REAL capture: connection cut mid-request) -> one error per attempt, no requests, no credits', () => {
+  // Copilot CLI 1.0.122, 2026-12-07: the first model call was cut mid-stream, then 5 retries failed; the CLI printed "AI Credits 0".
+  const body = fx('copilot-cli-failure.otlp.json');
+  const ev = extractUsageEvents(body);
+  assert.equal(ev.length, 6);
+  assert.ok(ev.every((e) => e.kind === 'error' && e.error === 'ModelCallError' && e.model === 'claude-sonnet-5.5'));
+  assert.equal(new Set(ev.map((e) => e.id)).size, 6); // retries stay distinct attempts
+  assert.equal(new Set(ev.map((e) => e.promptId)).size, 1); // all belong to the one failed prompt
+  assert.equal(LEAKS.test(JSON.stringify(ev)), false);
+  const l = new Ledger(); ev.forEach((e) => l.add(e));
+  const t = l.summary().total;
+  assert.equal(t.requests, 0); assert.equal(t.errors, 6); assert.equal(t.aiCredits, 0);
+  const now = Math.max(...ev.map((e) => e.tsMs)) + 1000;
+  const d = buildDashboard(ev, { range: 'today', now, source: 'copilot' });
+  assert.equal(d.kpi.errors.value, 6);
+  assert.deepEqual(d.errorsByStatus, [{ code: 'ModelCallError', count: 6 }]); // Copilot errors carry a type, not an HTTP status
 });
 
 test('receiver: Copilot POST /v1/traces ingested, de-duped, persisted without identity', async () => {
