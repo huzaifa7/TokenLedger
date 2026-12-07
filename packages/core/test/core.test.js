@@ -141,7 +141,7 @@ test('receiver: /health reports its version; /shutdown is guarded and closes the
   const r = await startReceiver(l, { port: 0, version: '9.9.9', onShutdown: () => { down = true; } });
   const base = `http://127.0.0.1:${r.port}`;
   try {
-    assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true, version: '9.9.9' });
+    assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true, version: '9.9.9', copilotFile: '' });
     // A web page cannot do this: no custom header, or an Origin, or a GET, is refused.
     assert.equal((await fetch(base + '/shutdown', { method: 'POST' })).status, 403);
     assert.equal((await fetch(base + '/shutdown', { method: 'POST', headers: { 'x-tallyscope-shutdown': '1', origin: 'https://evil.example' } })).status, 403);

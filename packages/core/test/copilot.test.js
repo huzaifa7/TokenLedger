@@ -134,3 +134,30 @@ test('dashboard still builds from a mixed Claude Code + Copilot ledger', () => {
   assert.equal(d.kpi.requests.value, 5);
   assert.ok(d.tools.some((t) => t.name === 'view'));
 });
+
+test('importFile: copies new Copilot events into the usage file once, across restarts and rollover', () => {
+  const { importFile } = require('../src');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpi-'));
+  const src = path.join(dir, 'copilot-otel.jsonl'), usage = path.join(dir, 'usage.jsonl');
+  const l = new Ledger();
+  const imp = importFile(src, l, { file: usage, intervalMs: 0 }); // source does not exist yet: no error
+  assert.equal(imp.poll(), 0);
+  fs.writeFileSync(src, fileLines.join('\n') + '\n');
+  assert.equal(imp.poll(), 1);
+  assert.equal(imp.poll(), 0);
+  // restart: ledger reloaded from the usage file, source re-read from the start -> nothing duplicated
+  const l2 = new Ledger(); new FileTailer(usage, l2).poll();
+  assert.equal(importFile(src, l2, { file: usage, intervalMs: 0 }).poll(), 0);
+  // rollover: Copilot moves the file aside and starts a smaller one
+  fs.writeFileSync(src, fileLines[0] + '\n');
+  assert.equal(imp.poll(), 0);
+  assert.equal(fs.readFileSync(usage, 'utf8').trim().split('\n').length, 1);
+  assert.equal(LEAKS.test(fs.readFileSync(usage, 'utf8')), false);
+});
+
+test('receiver /health reports the Copilot file it follows', async () => {
+  const r = await startReceiver(new Ledger(), { port: 0, version: '9.9.9', copilotFile: 'C:/x/copilot.jsonl' });
+  try {
+    assert.deepEqual(await (await fetch(`http://127.0.0.1:${r.port}/health`)).json(), { ok: true, version: '9.9.9', copilotFile: 'C:/x/copilot.jsonl' });
+  } finally { await r.close(); }
+});

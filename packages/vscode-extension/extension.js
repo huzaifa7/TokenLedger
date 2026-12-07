@@ -21,6 +21,7 @@ function activate(ctx) {
 
   const dataFile = () => cfg().get('file') || defaultDataFile();
   const port = () => cfg().get('port') || 4318;
+  const copilotFile = () => cfg().get('copilotFile') || '';
   const startOfToday = () => new Date().setHours(0, 0, 0, 0);
 
   function refresh() {
@@ -57,12 +58,13 @@ function activate(ctx) {
 
   const base = () => `http://127.0.0.1:${port()}`;
   const ownVersion = ctx.extension.packageJSON.version;
-  // { up, version }: version is undefined for a receiver older than the version check.
+  // { up, version, copilotFile }: version is undefined for a receiver older than the version check.
   async function receiverInfo() {
     try {
       const r = await fetch(`${base()}/health`, { signal: AbortSignal.timeout(1500) });
       if (!r.ok) return { up: false };
-      return { up: true, version: (await r.json().catch(() => ({}))).version };
+      const h = await r.json().catch(() => ({}));
+      return { up: true, version: h.version, copilotFile: h.copilotFile ?? '' };
     } catch { return { up: false }; }
   }
   const receiverUp = async () => (await receiverInfo()).up;
@@ -77,10 +79,11 @@ function activate(ctx) {
   // quiet = started automatically on activation: say nothing unless it fails.
   async function startReceiver(quiet = false) {
     const cur = await receiverInfo();
-    if (cur.up && cur.version === ownVersion) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver already running on port ${port()}.`); return; }
+    // Replace a receiver from another extension version, or one following a different Copilot file.
+    if (cur.up && cur.version === ownVersion && cur.copilotFile === copilotFile()) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver already running on port ${port()}.`); return; }
     if (cur.up) {
       if (!(await stopStaleReceiver())) {
-        vscode.window.showWarningMessage(`Tallyscope AI: an older receiver (${cur.version ?? 'unversioned'}) is still running on port ${port()} and could not be stopped. End the node process listening on that port, then run "Tallyscope AI: Start receiver".`);
+        vscode.window.showWarningMessage(`Tallyscope AI: a receiver (${cur.version ?? 'unversioned'}) started with other settings is still running on port ${port()} and could not be stopped. End the node process listening on that port, then run "Tallyscope AI: Start receiver".`);
         return;
       }
     }
@@ -89,7 +92,7 @@ function activate(ctx) {
     if (!fs.existsSync(bin)) { vscode.window.showErrorMessage(`Tallyscope AI: ${bin} is missing. Run "npm run build" in packages/vscode-extension.`); return; }
     // Detached so it keeps collecting after VS Code closes. Prerequisite: Node.js on PATH.
     let failed = false;
-    const child = spawn('node', [bin, 'serve', String(port())], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TALLYSCOPE_FILE: dataFile(), TALLYSCOPE_VERSION: ownVersion } });
+    const child = spawn('node', [bin, 'serve', String(port())], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TALLYSCOPE_FILE: dataFile(), TALLYSCOPE_VERSION: ownVersion, TALLYSCOPE_COPILOT_FILE: copilotFile() } });
     child.on('error', (e) => {
       failed = true;
       vscode.window.showErrorMessage(e.code === 'ENOENT'
@@ -102,9 +105,29 @@ function activate(ctx) {
     else if (!failed) vscode.window.showErrorMessage(`Tallyscope AI: the receiver did not start on port ${port()}. Is another program using that port?`);
   }
 
+  // GitHub Copilot in VS Code runs in the Agent Host, which reads chat.agentHost.otel.* (verified 2026-12-07).
+  // Plain http to loopback is accepted; http/json is set explicitly because the receiver takes JSON only.
+  async function configureCopilot() {
+    const endpoint = `http://localhost:${port()}`;
+    const g = vscode.workspace.getConfiguration();
+    const T = vscode.ConfigurationTarget.Global;
+    await g.update('chat.agentHost.otel.enabled', true, T);
+    await g.update('chat.agentHost.otel.exporterType', 'otlp-http', T);
+    await g.update('chat.agentHost.otel.otlpEndpoint', endpoint, T);
+    await g.update('chat.agentHost.otel.otlpProtocol', 'http/json', T);
+    const cli = `COPILOT_OTEL_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=${endpoint}`;
+    const pick = await vscode.window.showInformationMessage(
+      `Tallyscope AI: GitHub Copilot in VS Code will send usage to ${endpoint} after you quit and reopen VS Code. For the Copilot CLI, set COPILOT_OTEL_ENABLED=true and OTEL_EXPORTER_OTLP_ENDPOINT=${endpoint} in your environment.`,
+      'Copy CLI variables');
+    if (pick) await vscode.env.clipboard.writeText(cli);
+  }
+
   ctx.subscriptions.push(
     bar, out,
     vscode.commands.registerCommand('tallyscope.startReceiver', () => startReceiver()),
+    vscode.commands.registerCommand('tallyscope.configureCopilot', configureCopilot),
+    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('tallyscope.copilotFile')) startReceiver(true); }),
     vscode.commands.registerCommand('tallyscope.openDashboard', openDashboard),
     { dispose: () => panel?.dispose() },
     vscode.commands.registerCommand('tallyscope.showSummary', async () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-const { Ledger, FileTailer, startReceiver, defaultDataFile } = require('../src');
+const { Ledger, FileTailer, startReceiver, defaultDataFile, importFile } = require('../src');
 const f = (n) => n.toLocaleString();
 function print(ledger) {
   const s = ledger.summary();
@@ -19,8 +19,10 @@ if (a === 'serve') {
   const file = defaultDataFile();
   new FileTailer(file, ledger).poll(); // reload history so restarts neither lose nor duplicate events
   const port = b === undefined ? 4318 : Number(b);
-  startReceiver(ledger, { port, file, onEvents: () => print(ledger), version: process.env.TALLYSCOPE_VERSION || 'dev', onShutdown: () => process.exit(0) }).then((r) => {
+  const copilotFile = process.env.TALLYSCOPE_COPILOT_FILE || ''; // optional: Copilot's file exporter output, copied into `file`
+  startReceiver(ledger, { port, file, onEvents: () => print(ledger), version: process.env.TALLYSCOPE_VERSION || 'dev', copilotFile, onShutdown: () => process.exit(0) }).then((r) => {
     console.log(`OTLP/HTTP (json) receiver on http://127.0.0.1:${r.port} (/v1/logs, /v1/traces), storing to ${file} (${ledger.events.size} events loaded)`);
+    if (copilotFile) { importFile(copilotFile, ledger, { file, onEvents: () => print(ledger) }); console.log(`following Copilot file ${copilotFile}`); }
   }, (e) => { console.error(e.code === 'EADDRINUSE' ? `port ${port} already in use (receiver already running?)` : e.message); process.exit(1); });
 } else if (a) {
   const ledger = new Ledger();

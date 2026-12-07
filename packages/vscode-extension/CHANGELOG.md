@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.3
+- GitHub Copilot usage (VS Code and Copilot CLI) is collected: the receiver accepts Copilot's OpenTelemetry spans on `/v1/traces`, and can follow Copilot's file exporter output (`tallyscope.copilotFile`). Copilot cost is stored as the AI Credits Copilot reports, never converted to USD. Repository, organisation and user identity fields are never stored.
+- New command `Tallyscope AI: Configure GitHub Copilot` points GitHub Copilot in VS Code at the receiver.
+- The dashboard does not show Copilot's AI Credits yet.
+
 ## 0.0.2
 - The extension now replaces an older receiver left running after an upgrade (the receiver reports its version on `/health`).
 - Renamed from TokenLedger to Tallyscope AI.

@@ -26,12 +26,12 @@ function readBody(req) {
 
 /**
  * @param {{add(e:object):void}} ledger
- * @param {{port?:number, host?:string, onEvents?:(n:number)=>void, file?:string, version?:string, onShutdown?:()=>void}} [opts] port 0 = ephemeral (default 4318); file = append new events here;
- *   version = reported on /health so a newer extension can replace an older receiver; onShutdown = called after POST /shutdown has closed the server
+ * @param {{port?:number, host?:string, onEvents?:(n:number)=>void, file?:string, version?:string, copilotFile?:string, onShutdown?:()=>void}} [opts] port 0 = ephemeral (default 4318); file = append new events here;
+ *   version, copilotFile = reported on /health so the extension can replace a receiver started with other settings; onShutdown = called after POST /shutdown has closed the server
  * @returns {Promise<{server:http.Server, port:number, close():Promise<void>}>}
  */
 function startReceiver(ledger, opts = {}) {
-  const { port = 4318, host = '127.0.0.1', onEvents, file, version = 'unknown', onShutdown } = opts;
+  const { port = 4318, host = '127.0.0.1', onEvents, file, version = 'unknown', copilotFile = '', onShutdown } = opts;
   const send = (res, status, body = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(body));
@@ -39,7 +39,7 @@ function startReceiver(ledger, opts = {}) {
   const server = http.createServer(async (req, res) => {
     try {
       const path = (req.url || '').split('?')[0];
-      if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, version });
+      if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, version, copilotFile });
       if (path === '/shutdown') {
         // Lets a newer extension replace this receiver. A web page can reach 127.0.0.1 too, so require a custom
         // header (forces a CORS preflight, which we never answer), no Origin, and a loopback Host.
