@@ -1,7 +1,9 @@
 'use strict';
-// One entry point for every OTLP-JSON / JSONL payload. Only Claude Code log records are understood.
+// One entry point for every OTLP-JSON / JSONL payload: Claude Code log records, GitHub Copilot spans
+// (OTLP traces or Copilot's file-exporter lines) and lines written by store.js.
 // Only whitelisted usage fields are copied out; identity and prompt/response content are never kept.
 const { attrsToObject, toMs } = require('./parse');
+const { eventsFromResourceSpans, eventFromFileSpan } = require('./copilot');
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const numish = (v) => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : undefined; };
@@ -17,6 +19,7 @@ function logToUsageEvent(a, resource, tsNano) {
     if (!a['request_id']) return null;
     return {
       kind: 'error',
+      source: 'claude-code',
       id: `${a['request_id']}#${a['attempt'] ?? 0}`,
       tsMs: toMs(tsNano) ?? Date.parse(a['event.timestamp']) ?? undefined,
       durationMs: typeof a['duration_ms'] === 'number' ? a['duration_ms'] : undefined,
@@ -34,6 +37,7 @@ function logToUsageEvent(a, resource, tsNano) {
     if (!id) return null;
     return {
       kind: 'tool',
+      source: 'claude-code',
       id,
       tsMs: toMs(tsNano) ?? Date.parse(a['event.timestamp']) ?? undefined,
       sessionId: a['session.id'],
@@ -47,6 +51,7 @@ function logToUsageEvent(a, resource, tsNano) {
   const id = a['request_id'] ?? a['client_request_id'];
   return {
     kind: 'request',
+    source: 'claude-code',
     id,
     tsMs: toMs(tsNano) ?? Date.parse(a['event.timestamp']) ?? undefined,
     durationMs: typeof a['duration_ms'] === 'number' ? a['duration_ms'] : undefined,
@@ -68,7 +73,7 @@ function logToUsageEvent(a, resource, tsNano) {
   };
 }
 
-/** @returns {object[]} UsageEvents found in one JSON document (a JSONL line or an OTLP logs request body). */
+/** @returns {object[]} UsageEvents found in one JSON document (a JSONL line or an OTLP logs/traces request body). */
 function extractUsageEvents(text) {
   const t = text.trim();
   if (!t) return [];
@@ -89,6 +94,8 @@ function extractUsageEvents(text) {
     }
     return out;
   }
+  if (Array.isArray(obj.resourceSpans)) return eventsFromResourceSpans(obj.resourceSpans); // Copilot over OTLP/HTTP
+  if (obj.type === 'span') { const e = eventFromFileSpan(obj); return e ? [e] : []; } // Copilot file exporter line
   return out;
 }
 

@@ -1,6 +1,7 @@
 'use strict';
 // Minimal local OTLP/HTTP receiver (JSON encoding only, no dependencies).
-// POST /v1/logs (Claude Code api_request events) with Content-Type application/json (optionally gzip) -> ledger.
+// POST /v1/logs (Claude Code api_request events) or /v1/traces (GitHub Copilot chat/execute_tool spans)
+// with Content-Type application/json (optionally gzip) -> ledger.
 // Binds to loopback only. http/protobuf is rejected with 415; set
 // OTEL_EXPORTER_OTLP_PROTOCOL=http/json on the exporting side.
 const http = require('http');
@@ -48,8 +49,8 @@ function startReceiver(ledger, opts = {}) {
         res.on('finish', () => { server.close(); server.closeAllConnections?.(); if (onShutdown) onShutdown(); });
         return;
       }
-      if (path === '/v1/metrics' || path === '/v1/traces') { await readBody(req); return send(res, 200); } // accepted, ignored (metrics are cumulative; logs carry per-request data)
-      if (path !== '/v1/logs') return send(res, 404, { error: 'not found' });
+      if (path === '/v1/metrics') { await readBody(req); return send(res, 200); } // accepted, ignored (metrics are cumulative; logs/spans carry per-request data)
+      if (path !== '/v1/logs' && path !== '/v1/traces') return send(res, 404, { error: 'not found' }); // traces: only Copilot spans become events
       if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
       const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
       if (type !== 'application/json') return send(res, 415, { error: 'use OTLP http/json (OTEL_EXPORTER_OTLP_PROTOCOL=http/json)' });

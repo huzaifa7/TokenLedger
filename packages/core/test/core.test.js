@@ -126,7 +126,7 @@ test('tool_result: stored as kind=tool (name, outcome, timing only), never count
   assert.equal(s.total.requests, 1);
   assert.deepEqual(s.byTool, { Glob: { calls: 2, failures: 1, durationMs: 100 } });
   const tool = [...l.events.values()].find((e) => e.kind === 'tool');
-  assert.deepEqual(Object.keys(tool).sort(), ['durationMs', 'id', 'kind', 'promptId', 'sessionId', 'success', 'tool', 'tsMs']); // no sizes, no inputs
+  assert.deepEqual(Object.keys(tool).sort(), ['durationMs', 'id', 'kind', 'promptId', 'sessionId', 'source', 'success', 'tool', 'tsMs']); // no sizes, no inputs
   assert.equal(Object.keys(s.byModel).includes('unknown'), false); // tool events don't create a phantom model bucket
 });
 

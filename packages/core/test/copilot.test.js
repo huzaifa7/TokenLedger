@@ -1,0 +1,136 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { extractUsageEvents, Ledger, FileTailer, startReceiver, buildDashboard } = require('../src');
+
+// Fixtures are real captures (2026-12-07), anonymised: ids replaced consistently, free text replaced,
+// identity/repo values replaced by *-LEAK markers so the tests can prove they never reach an event.
+//   copilot-agent-host.otlp.json  VS Code Agent Host (runtime 1.0.116) POST /v1/traces body: 3 prompts, 5 chat calls, 9 tool calls
+//   copilot-cli.file.jsonl        Copilot CLI 1.0.122 file exporter: 1 prompt, 1 chat call, plus non-usage spans and metrics
+const fx = (f) => fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8');
+const otlp = fx('copilot-agent-host.otlp.json');
+const fileLines = fx('copilot-cli.file.jsonl').split('\n').filter(Boolean);
+const LEAKS = /LEAK/;
+
+test('Copilot OTLP traces: chat spans -> requests, execute_tool -> tools, other spans ignored', () => {
+  const ev = extractUsageEvents(otlp);
+  const reqs = ev.filter((e) => e.kind === 'request'), tools = ev.filter((e) => e.kind === 'tool');
+  assert.equal(reqs.length, 5);
+  assert.equal(tools.length, 9);
+  assert.equal(ev.length, 14); // invoke_agent, permission and VS Code timing spans yield nothing
+  assert.ok(ev.every((e) => e.source === 'copilot' && e.id.startsWith('copilot:')));
+  assert.deepEqual([...new Set(tools.map((t) => t.tool))].sort(), ['glob', 'rg', 'view']);
+  assert.ok(tools.every((t) => t.success && typeof t.durationMs === 'number'));
+});
+
+test('Copilot request: input stored WITHOUT cache (Claude convention), AI Credits as reported, ttft in ms', () => {
+  const first = extractUsageEvents(otlp).filter((e) => e.kind === 'request').sort((a, b) => a.tsMs - b.tsMs)[0];
+  // reported: input_tokens 86624 (includes cache), cache_read 3584, output 260, nano_aiu 4225960000
+  assert.equal(first.inputTokens, 86624 - 3584);
+  assert.equal(first.cacheReadTokens, 3584);
+  assert.equal(first.outputTokens, 260);
+  assert.equal(first.aiCredits, 4.22596);
+  assert.equal(first.costUsd, undefined); // Copilot reports no USD; never estimated
+  assert.equal(first.model, 'mai-code-2');
+  assert.equal(first.querySource, 'user');
+  assert.ok(first.ttftMs > 1000 && first.ttftMs < 60000); // reported in seconds, stored in ms
+});
+
+test('Copilot: AI Credits not double counted (invoke_agent repeats the sum of its chat calls)', () => {
+  const l = new Ledger();
+  for (const e of extractUsageEvents(otlp)) l.add(e);
+  const s = l.summary();
+  assert.ok(Math.abs(s.total.aiCredits - 5.80606) < 1e-9); // 3 prompts: 5.03153 + 0.50742 + 0.26711
+  assert.equal(s.total.requests, 5);
+  assert.equal(s.total.costUsd, 0);
+  assert.equal(s.bySource.copilot.requests, 5);
+});
+
+test('Copilot: prompts group by the invoke_agent span (all turns share one trace id)', () => {
+  const ev = extractUsageEvents(otlp);
+  const reqs = ev.filter((e) => e.kind === 'request');
+  const byPrompt = {};
+  for (const e of reqs) byPrompt[e.promptId] = (byPrompt[e.promptId] ?? 0) + 1;
+  assert.deepEqual(Object.values(byPrompt).sort(), [1, 1, 3]);
+  const toolPrompts = new Set(ev.filter((e) => e.kind === 'tool').map((e) => e.promptId));
+  assert.equal(toolPrompts.size, 1); // all 9 tool calls belong to the first prompt
+  assert.equal(byPrompt[[...toolPrompts][0]], 3);
+});
+
+test('Copilot: identity and repository fields never reach an event', () => {
+  assert.ok(LEAKS.test(otlp) && fileLines.some((l) => LEAKS.test(l))); // the fixtures do carry them
+  const all = [...extractUsageEvents(otlp), ...fileLines.flatMap(extractUsageEvents)];
+  assert.equal(LEAKS.test(JSON.stringify(all)), false);
+});
+
+test('Copilot file exporter lines: flat spans with [sec, ns] times; metric lines ignored', () => {
+  const ev = fileLines.flatMap(extractUsageEvents);
+  assert.equal(ev.length, 1);
+  const [e] = ev;
+  // reported: input 27824 = 4 uncached + 18125 cache read + 9695 cache write; nano_aiu 2609800000 (CLI printed "AI Credits 2.61")
+  assert.equal(e.inputTokens, 4);
+  assert.equal(e.cacheReadTokens, 18125);
+  assert.equal(e.cacheWriteTokens, 9695);
+  assert.equal(e.aiCredits, 2.6098);
+  assert.equal(e.model, 'claude-sonnet-5-5');
+  assert.equal(e.requestedModel, 'claude-sonnet-5.5');
+  assert.equal(e.tsMs, 1796669000544);
+  assert.equal(e.durationMs, 990);
+  assert.ok(Math.abs(e.ttftMs - 979.4365) < 1e-6);
+  const l = new Ledger(); l.add(e);
+  assert.ok(Math.abs(l.summary().total.cacheHitRatio - 18125 / 27824) < 1e-12);
+});
+
+test('Copilot file is tailed like any other usage file', () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cp-')), 'copilot-otel.jsonl');
+  fs.writeFileSync(f, fileLines.join('\n') + '\n');
+  const l = new Ledger();
+  new FileTailer(f, l).poll();
+  assert.equal(l.summary().total.requests, 1);
+});
+
+test('spans from other tools (e.g. Claude Code traces) are not counted', () => {
+  const span = { traceId: 't', spanId: 's', name: 'chat claude', startTimeUnixNano: '1', endTimeUnixNano: '2',
+    attributes: [{ key: 'gen_ai.operation.name', value: { stringValue: 'chat' } }, { key: 'gen_ai.usage.input_tokens', value: { intValue: '5' } }] };
+  const body = { resourceSpans: [{ resource: { attributes: [{ key: 'service.name', value: { stringValue: 'claude-code' } }] },
+    scopeSpans: [{ scope: { name: 'com.anthropic.claude_code' }, spans: [span] }] }] };
+  assert.deepEqual(extractUsageEvents(JSON.stringify(body)), []);
+});
+
+test('failed Copilot chat span -> kind error, not a request (SYNTHETIC: no real failure captured yet)', () => {
+  const body = JSON.parse(otlp);
+  const rs = body.resourceSpans.find((r) => r.resource.attributes.some((a) => a.value.stringValue === 'github-copilot'));
+  const chat = rs.scopeSpans.flatMap((s) => s.spans).find((s) => s.name.startsWith('chat'));
+  chat.status = { code: 2, message: 'x' };
+  chat.attributes.push({ key: 'error.type', value: { stringValue: 'rate_limited' } });
+  const ev = extractUsageEvents(JSON.stringify(body));
+  const err = ev.find((e) => e.kind === 'error');
+  assert.equal(err.error, 'rate_limited');
+  assert.equal(err.aiCredits, undefined);
+  assert.equal(ev.filter((e) => e.kind === 'request').length, 4);
+});
+
+test('receiver: Copilot POST /v1/traces ingested, de-duped, persisted without identity', async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cpr-')), 'usage.jsonl');
+  const l = new Ledger(), r = await startReceiver(l, { port: 0, file });
+  try {
+    const post = () => fetch(`http://127.0.0.1:${r.port}/v1/traces`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: otlp });
+    assert.equal((await post()).status, 200);
+    assert.equal((await post()).status, 200); // exporter retry
+    assert.equal(l.summary().total.requests, 5);
+    const stored = fs.readFileSync(file, 'utf8');
+    assert.equal(stored.trim().split('\n').length, 14);
+    assert.equal(LEAKS.test(stored), false);
+    const reloaded = new Ledger(); new FileTailer(file, reloaded).poll();
+    assert.ok(Math.abs(reloaded.summary().total.aiCredits - 5.80606) < 1e-9);
+  } finally { await r.close(); }
+});
+
+test('dashboard still builds from a mixed Claude Code + Copilot ledger', () => {
+  const ev = extractUsageEvents(otlp);
+  const now = Math.max(...ev.map((e) => e.tsMs)) + 1000;
+  const d = buildDashboard(ev, { range: 'today', now });
+  assert.equal(d.kpi.requests.value, 5);
+  assert.ok(d.tools.some((t) => t.name === 'view'));
+});

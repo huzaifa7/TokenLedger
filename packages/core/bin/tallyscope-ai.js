@@ -7,6 +7,8 @@ function print(ledger) {
   console.log(`Requests ${f(s.total.requests)}  in ${f(s.total.inputTokens)}  out ${f(s.total.outputTokens)}  cacheRead ${f(s.total.cacheReadTokens)} (${(s.total.cacheHitRatio * 100).toFixed(1)}% of prompt)`);
   if (s.total.errors) console.log(`Errors: ${f(s.total.errors)} failed attempts (not counted as requests)`);
   if (s.total.costReported) console.log(`Reported cost: ${s.total.costUsd.toFixed(4)} (${s.total.costReported}/${s.total.requests} requests reported)`);
+  if (s.total.aiCreditsReported) console.log(`Reported AI Credits (Copilot): ${s.total.aiCredits.toFixed(2)} (${s.total.aiCreditsReported}/${s.total.requests} requests reported)`);
+  if (Object.keys(s.bySource).length > 1) console.table(Object.fromEntries(Object.entries(s.bySource).map(([k, v]) => [k, { requests: v.requests, costUsd: +v.costUsd.toFixed(4), aiCredits: +v.aiCredits.toFixed(2) }])));
   console.table(Object.fromEntries(Object.entries(s.byModel).map(([k, v]) => [k, { requests: v.requests, input: v.inputTokens, output: v.outputTokens }])));
   const qs = Object.entries(s.byQuerySource).filter(([k]) => k !== 'unknown');
   if (qs.length) console.table(Object.fromEntries(qs.map(([k, v]) => [k, { requests: v.requests, input: v.inputTokens, output: v.outputTokens, cacheRead: v.cacheReadTokens, costUsd: +v.costUsd.toFixed(4) }])));
@@ -18,13 +20,13 @@ if (a === 'serve') {
   new FileTailer(file, ledger).poll(); // reload history so restarts neither lose nor duplicate events
   const port = b === undefined ? 4318 : Number(b);
   startReceiver(ledger, { port, file, onEvents: () => print(ledger), version: process.env.TALLYSCOPE_VERSION || 'dev', onShutdown: () => process.exit(0) }).then((r) => {
-    console.log(`OTLP/HTTP (json) receiver on http://127.0.0.1:${r.port}/v1/logs, storing to ${file} (${ledger.events.size} events loaded)`);
+    console.log(`OTLP/HTTP (json) receiver on http://127.0.0.1:${r.port} (/v1/logs, /v1/traces), storing to ${file} (${ledger.events.size} events loaded)`);
   }, (e) => { console.error(e.code === 'EADDRINUSE' ? `port ${port} already in use (receiver already running?)` : e.message); process.exit(1); });
 } else if (a) {
   const ledger = new Ledger();
   new FileTailer(a, ledger).poll();
   print(ledger);
 } else {
-  console.error('usage: tallyscope-ai <usage.jsonl|otel-logs.jsonl> | tallyscope-ai serve [port]');
+  console.error('usage: tallyscope-ai <usage.jsonl|otel-logs.jsonl|copilot-otel.jsonl> | tallyscope-ai serve [port]');
   process.exit(1);
 }
