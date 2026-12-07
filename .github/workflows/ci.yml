@@ -1,0 +1,105 @@
+name: CI
+
+# Runs on every pull request, on every push to main (a merged pull request is a push to main), and by
+# hand from the Actions tab. A manual run is accepted only on main; on any other branch it fails at once.
+# Publishing is separate: publish.yml runs only for v* tags.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels its older run. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  guard:
+    name: Manual runs are main only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the branch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Manual runs are only allowed on main (got ${GITHUB_REF_NAME})."
+          exit 1
+
+  test:
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: guard
+    # The receiver runs on the user's own node, and users are on all three systems.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  package:
+    name: Build and package the extension
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # The dashboard page is shipped as-is (not bundled), so nothing else would catch a syntax error in it.
+      - name: Syntax-check the dashboard page
+        run: node --check packages/vscode-extension/media/dashboard.js
+
+      - name: Build the .vsix
+        run: npm run package
+
+      - name: Check the .vsix contents
+        run: |
+          VERSION=$(node -p "require('./packages/vscode-extension/package.json').version")
+          VSIX="packages/vscode-extension/tallyscope-ai-${VERSION}.vsix"
+          echo "VSIX=${VSIX}" >> "$GITHUB_ENV"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          unzip -l "$VSIX" | tee vsix.txt
+          for f in extension/dist/extension.js extension/dist/receiver.js extension/media/dashboard.js \
+                   extension/media/dashboard.css extension/media/icon.png extension/package.json; do
+            grep -q " $f\$" vsix.txt || { echo "::error::$f is missing from the .vsix"; exit 1; }
+          done
+
+      # Start the bundled receiver the way the extension does, and check it answers and records an event.
+      - name: Smoke-test the bundled receiver
+        run: |
+          export TALLYSCOPE_FILE="$RUNNER_TEMP/usage.jsonl"
+          node packages/vscode-extension/dist/receiver.js serve 4318 > receiver.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:4318/health > health.json && break; sleep 0.5; done
+          cat health.json
+          node -e "const h=require('./health.json'); if (!h.ok) process.exit(1)"
+          curl -sf -X POST -H 'Content-Type: application/json' \
+            --data @packages/core/test/fixtures/copilot-cli-failure.otlp.json \
+            http://127.0.0.1:4318/v1/traces
+          kill $PID
+          cat receiver.log
+          test -s "$TALLYSCOPE_FILE" || { echo "::error::the receiver recorded nothing"; exit 1; }
+          wc -l "$TALLYSCOPE_FILE"
+
+      - name: Keep the .vsix with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: tallyscope-ai-${{ env.VERSION }}-${{ github.sha }}.vsix
+          path: ${{ env.VSIX }}
+          retention-days: 14
