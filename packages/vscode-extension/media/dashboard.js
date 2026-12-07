@@ -46,9 +46,11 @@
   // Wording that depends on which tool is shown. Titles for Claude Code are unchanged.
   const L = () => (isCredits()
     ? { tool: 'GitHub Copilot', cost: 'AI Credits', lower: 'AI Credits', share: 'AI Credits share by model', none: 'No AI Credits recorded in this period.',
+      unit: 'Spend is in AI Credits, exactly as GitHub Copilot reports them. Never converted to dollars.',
       note: 'As reported by GitHub Copilot', errTitle: 'Failed attempts by error type', bySub: 'First call of each prompt (user) versus follow-up calls in a tool loop (agent). Both are included in every total.' }
     : { tool: 'Claude Code', cost: 'Reported cost', lower: 'reported cost', share: 'Cost share by model', none: 'No cost recorded in this period.',
-      note: 'As reported by Claude Code (API-equivalent, not your bill)', errTitle: 'Failed attempts by HTTP status', bySub: 'Main conversation versus helper calls. Both are included in every total.' });
+      unit: 'Spend is the cost Claude Code reports, in US dollars (API-equivalent, not your bill).',
+      note: 'As reported by Claude Code', errTitle: 'Failed attempts by HTTP status', bySub: 'Main conversation versus helper calls. Both are included in every total.' });
   function compact(v) {
     if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
     if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
@@ -411,26 +413,49 @@
       b.addEventListener('click', () => { if (range === v) return; range = v; save(); app.classList.add('loading'); vscode.postMessage({ type: 'range', value: v }); });
       return b;
     }));
-    // Which tool: shown once a second tool has data (or the saved choice has none, so there is a way back).
-    const tools = data.sources.length > 1 || !data.sources.includes(data.source)
-      ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Tool' }, [['claude-code', 'Claude Code'], ['copilot', 'GitHub Copilot']].map(([v, t]) => {
-        const b = h('button', { type: 'button', 'aria-pressed': String(data.source === v), text: t });
-        b.addEventListener('click', () => { if (source === v) return; source = v; save(); app.classList.add('loading'); vscode.postMessage({ type: 'source', value: v }); });
-        return b;
-      }))
-      : null;
     const tv = h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(tableView), text: 'Table view' });
     tv.addEventListener('click', () => { tableView = !tableView; save(); render(); });
-    return h('div', { class: 'filters' }, tools, seg, tv, h('span', { class: 'updated muted', id: 'updated', text: 'Updated ' + new Date(data.now).toLocaleTimeString() }));
+    return h('div', { class: 'filters' }, seg, tv, h('span', { class: 'updated muted', id: 'updated', text: updated(data.now) }));
   }
+  const updated = (t) => 'Updated ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  // Page-level tabs: the tool decides the data AND the unit of every spend figure, so it is not just another filter.
+  const TOOLS = [['claude-code', 'Claude Code'], ['copilot', 'GitHub Copilot']];
+  function tabs() {
+    const pick = (v) => { if (source === v) return; source = v; save(); app.classList.add('loading'); vscode.postMessage({ type: 'source', value: v }); };
+    const btns = TOOLS.map(([v, t]) => {
+      const on = data.source === v;
+      const b = h('button', { type: 'button', role: 'tab', id: 'tab-' + v, 'aria-selected': String(on), tabindex: on ? '0' : '-1', text: t });
+      b.addEventListener('click', () => pick(v));
+      b.addEventListener('keydown', (ev) => { // arrow keys move between tabs (WAI-ARIA tabs pattern)
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+        ev.preventDefault();
+        const i = TOOLS.findIndex(([x]) => x === v), next = TOOLS[(i + (ev.key === 'ArrowRight' ? 1 : TOOLS.length - 1)) % TOOLS.length][0];
+        pick(next);
+      });
+      return b;
+    });
+    return h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Tool' }, btns);
+  }
+  // A tool with no usage yet: say how to connect it instead of a page of zeros.
+  function setup() {
+    const body = isCredits()
+      ? [h('p', { text: 'No GitHub Copilot usage recorded yet. Point Copilot at the Tallyscope receiver to start collecting.' }),
+        (() => { const b = h('button', { type: 'button', class: 'toggle', text: 'Configure GitHub Copilot' }); b.addEventListener('click', () => vscode.postMessage({ type: 'configureCopilot' })); return b; })(),
+        h('p', { class: 'muted', text: 'Sets the Copilot telemetry settings in VS Code (takes effect after you quit and reopen VS Code). For the Copilot CLI, set COPILOT_OTEL_ENABLED=true and OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318.' })]
+      : [h('p', { text: 'No Claude Code usage recorded yet. Set these for Claude Code, for example in the env block of ~/.claude/settings.json:' }),
+        h('pre', { class: 'code', text: 'CLAUDE_CODE_ENABLE_TELEMETRY=1\nOTEL_LOGS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_PROTOCOL=http/json\nOTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318' })];
+    return h('div', { class: 'grid' }, h('section', { class: 'card c12 a-blue setup', role: 'tabpanel', 'aria-labelledby': 'tab-' + data.source }, h('h2', { text: 'Get started' }), h('div', { class: 'body' }, body)));
+  }
+
   function render() {
     hideTip();
     app.replaceChildren();
     lastWidth = document.body.clientWidth;
     const d = data;
-    app.append(
-      h('div', { class: 'head' }, h('h1', { text: 'Tallyscope AI' }), h('span', { class: 'muted', text: L().tool + ' usage from local telemetry. ' + d.title + '.' })),
-      filters(), tiles());
+    app.append(h('div', { class: 'head' }, h('h1', { text: 'Tallyscope AI' })), tabs(), h('p', { class: 'unit muted', text: L().unit }));
+    if (!d.sources.includes(d.source)) { app.append(setup()); return; }
+    app.append(filters(), tiles());
     const cards = [
       card('c8', L().cost + ' over time, by model', d.unit === 'hour' ? 'Per hour, today' : 'Per day', costOverTime, costTable()),
       card('c4', L().share, null, donut, shareTable()),
@@ -460,7 +485,7 @@
     const { now, ...rest } = m.data;
     const key = JSON.stringify(rest);
     data = m.data;
-    if (key === lastKey && app.firstChild) { const u = document.getElementById('updated'); if (u) u.textContent = 'Updated ' + new Date(now).toLocaleTimeString(); return; }
+    if (key === lastKey && app.firstChild) { const u = document.getElementById('updated'); if (u) u.textContent = updated(now); return; }
     lastKey = key;
     render();
   });
