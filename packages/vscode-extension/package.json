@@ -5,13 +5,39 @@
   "version": "0.0.3",
   "publisher": "huzaifa-dev",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/huzaifa7/tallyscope-ai.git", "directory": "packages/vscode-extension" },
-  "bugs": { "url": "https://github.com/huzaifa7/tallyscope-ai/issues" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/huzaifa7/tallyscope-ai.git",
+    "directory": "packages/vscode-extension"
+  },
+  "bugs": {
+    "url": "https://github.com/huzaifa7/tallyscope-ai/issues"
+  },
   "homepage": "https://github.com/huzaifa7/tallyscope-ai#readme",
   "icon": "media/icon.png",
-  "galleryBanner": { "color": "#171929", "theme": "dark" },
-  "categories": ["Visualization", "Other"],
-  "keywords": ["claude", "claude code", "github copilot", "copilot", "ai", "llm", "tokens", "usage", "cost", "telemetry", "opentelemetry", "otlp", "dashboard"],
+  "galleryBanner": {
+    "color": "#171929",
+    "theme": "dark"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "github copilot",
+    "copilot",
+    "ai",
+    "llm",
+    "tokens",
+    "usage",
+    "cost",
+    "telemetry",
+    "opentelemetry",
+    "otlp",
+    "dashboard"
+  ],
   "qna": false,
   "engines": {
     "vscode": "^1.100.0"
@@ -71,8 +97,9 @@
     }
   },
   "devDependencies": {
-    "tallyscope-ai-core": "*",
     "@vscode/vsce": "^4.1.1",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "lodash": "^4.17.20",
+    "tallyscope-ai-core": "*"
   }
 }
