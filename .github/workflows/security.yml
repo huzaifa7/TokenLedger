@@ -1,0 +1,76 @@
+name: Security
+
+# CodeQL reads the code and the workflows for security problems; dependency review blocks a pull request
+# that adds or upgrades a package with a known high or critical vulnerability.
+# Runs on every pull request, on every push to main, weekly (CodeQL's checks are updated over time, so code
+# that passed once can be flagged later), and by hand on main only.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '27 4 * * 1' # Mondays 04:27 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  guard:
+    name: Manual runs are main only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the branch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Manual runs are only allowed on main (got ${GITHUB_REF_NAME})."
+          exit 1
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      security-events: write # upload results to the Security tab
+    strategy:
+      fail-fast: false
+      matrix:
+        # javascript-typescript: the core, the receiver, the extension and the dashboard page.
+        # actions: the workflows themselves, publish.yml above all.
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none # plain JavaScript: nothing to compile
+          queries: security-extended
+          # Test fixtures are captured telemetry, not code we ship.
+          config: |
+            paths-ignore:
+              - packages/core/test/fixtures
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          # Every package here is a dev dependency (the core is bundled), but esbuild and vsce build and
+          # publish the extension, so they are checked too.
+          fail-on-scopes: runtime, development
+          show-patched-versions: true
