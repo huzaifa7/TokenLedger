@@ -7,7 +7,9 @@
   const SLOTS = 6; // validated categorical slots; anything beyond folds into "Other"
   const saved = vscode.getState() || {};
   let range = saved.range || 'today';
+  let source = saved.source || null; // 'claude-code' | 'copilot'; null = let the extension pick
   let tableView = !!saved.table;
+  const save = () => vscode.setState({ range, source, table: tableView });
   let data = null, lastKey = '', lastWidth = 0;
   const app = document.getElementById('app');
   const tip = document.getElementById('tip');
@@ -33,6 +35,20 @@
     if (v >= 0.995 || v === 0) return '$' + v.toFixed(2);
     return v >= 0.01 ? '$' + v.toFixed(2) : '$' + v.toFixed(4);
   }
+  // GitHub Copilot reports spend in AI Credits, not dollars: shown as a plain number, never converted.
+  function credits(v) {
+    if (v == null) return '—';
+    if (v >= 1000) return nf.format(Math.round(v));
+    return v >= 0.01 || v === 0 ? v.toFixed(2) : v.toFixed(3);
+  }
+  const isCredits = () => data.spendUnit === 'credits';
+  const spend = (v) => (isCredits() ? credits(v) : money(v));
+  // Wording that depends on which tool is shown. Titles for Claude Code are unchanged.
+  const L = () => (isCredits()
+    ? { tool: 'GitHub Copilot', cost: 'AI Credits', lower: 'AI Credits', share: 'AI Credits share by model', none: 'No AI Credits recorded in this period.',
+      note: 'As reported by GitHub Copilot', bySub: 'First call of each prompt (user) versus follow-up calls in a tool loop (agent). Both are included in every total.' }
+    : { tool: 'Claude Code', cost: 'Reported cost', lower: 'reported cost', share: 'Cost share by model', none: 'No cost recorded in this period.',
+      note: 'As reported by Claude Code (API-equivalent, not your bill)', bySub: 'Main conversation versus helper calls. Both are included in every total.' });
   function compact(v) {
     if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
     if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
@@ -48,6 +64,7 @@
     return m < 60 ? m + 'm ' + sec + 's' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
   };
   const short = (m) => String(m).replace(/^claude-/, '');
+  const sid = (id) => String(id).replace(/^copilot:[^:]*:/, '').slice(0, 8); // Copilot prompt ids are copilot:<trace>:<span>
   const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const dayLabel = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
   const fullLabel = (t, unit) => unit === 'hour'
@@ -143,7 +160,7 @@
   function tiles() {
     const d = data, k = d.kpi, sr = d.series, pl = d.prevLabel;
     return h('div', { class: 'tiles' },
-      tile({ accent: 'orange', hero: true, label: 'Reported cost', value: money(k.cost.value), delta: delta(k.cost.value, k.cost.prev, pl, 'neutral'), note: 'As reported by Claude Code (API-equivalent, not your bill)', spark: sr.map((x) => x.cost) }),
+      tile({ accent: 'orange', hero: true, label: L().cost, value: spend(k.cost.value), delta: delta(k.cost.value, k.cost.prev, pl, 'neutral'), note: L().note, spark: sr.map((x) => x.cost) }),
       tile({ accent: 'blue', label: 'Requests', value: nf.format(k.requests.value), delta: delta(k.requests.value, k.requests.prev, pl, 'neutral'), spark: sr.map((x) => x.requests) }),
       tile({ accent: 'magenta', label: 'Cache hit rate', value: pct(k.cacheHit.value), note: 'Cache reads as a share of the whole prompt', delta: delta(k.cacheHit.value, k.cacheHit.prev, pl, 'good', 'pts'), spark: sr.map((x) => x.cacheHit) }),
       tile({ accent: 'red', label: 'Failed attempts', value: nf.format(k.errors.value), warn: k.errors.value > 0, note: k.errors.value > 0 ? '⚠ Not counted as requests' : 'None in this period', delta: k.errors.value || k.errors.prev ? delta(k.errors.value, k.errors.prev, pl, 'bad', 'count') : null, spark: sr.map((x) => x.errors) }),
@@ -172,15 +189,15 @@
   function costOverTime(body) {
     const d = data, sr = d.series;
     const max0 = Math.max(...sr.map((x) => x.cost));
-    if (!(max0 > 0)) return empty(body, 'No cost recorded in this period.');
+    if (!(max0 > 0)) return empty(body, L().none);
     const step = niceStep(max0), top = Math.ceil(max0 / step - 1e-9) * step;
     const W = Math.max(320, body.clientWidth), H = 232, m = { l: 52, r: 8, t: 10, b: 28 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
     const Y = (v) => m.t + ph - (v / top) * ph, slot = pw / sr.length, bw = Math.min(24, Math.max(3, slot - 4));
     const dec = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3;
-    const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Cost over time by model, ${d.title.toLowerCase()}. Use table view for values.` });
+    const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${L().cost} over time by model, ${d.title.toLowerCase()}. Use table view for values.` });
     for (let v = 0; v <= top + 1e-9; v += step) {
       svg.append(s('line', { class: v === 0 ? 'axis-line' : 'grid-line', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
-      svg.append(s('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', text: '$' + v.toFixed(dec) }));
+      svg.append(s('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', text: (isCredits() ? '' : '$') + v.toFixed(dec) }));
     }
     const every = Math.max(1, Math.ceil(46 / slot));
     const order = [...d.modelOrder, 'unknown'];
@@ -202,7 +219,7 @@
       svg.append(g);
       bindTip(hit, () => ({
         title: fullLabel(b.t, d.unit),
-        rows: [...segs.slice().reverse().map(([model, c]) => ({ k: slotOf(model), label: short(model), value: money(c) })), { label: 'Total', value: money(b.cost) }],
+        rows: [...segs.slice().reverse().map(([model, c]) => ({ k: slotOf(model), label: short(model), value: spend(c) })), { label: 'Total', value: spend(b.cost) }],
       }), g);
     });
     body.append(svg);
@@ -213,7 +230,7 @@
   function costTable() {
     const d = data, models = d.modelOrder.filter((mo) => d.series.some((b) => b.byModel[mo] > 0));
     return { head: [{ t: 'Period' }, ...models.map((mo) => ({ t: short(mo), r: true })), { t: 'Total', r: true }],
-      rows: d.series.map((b) => [fullLabel(b.t, d.unit), ...models.map((mo) => money(b.byModel[mo] || 0)), money(b.cost)]) };
+      rows: d.series.map((b) => [fullLabel(b.t, d.unit), ...models.map((mo) => spend(b.byModel[mo] || 0)), spend(b.cost)]) };
   }
 
   function cacheLine(body) {
@@ -267,26 +284,26 @@
 
   function donut(body) {
     const rows = data.modelShare.filter((r) => r.cost > 0), total = rows.reduce((a, r) => a + r.cost, 0);
-    if (!total) return empty(body, 'No cost recorded in this period.');
+    if (!total) return empty(body, L().none);
     const S = 176, c = S / 2, R = 82, r = 54, pad = rows.length > 1 ? 0.025 : 0;
-    const svg = s('svg', { width: S, height: S, viewBox: `0 0 ${S} ${S}`, role: 'img', 'aria-label': 'Share of reported cost by model. Use table view for values.' });
+    const svg = s('svg', { width: S, height: S, viewBox: `0 0 ${S} ${S}`, role: 'img', 'aria-label': `Share of ${L().lower} by model. Use table view for values.` });
     let a = -Math.PI / 2;
     rows.forEach((row) => {
       const span = (row.cost / total) * Math.PI * 2, a0 = a + pad / 2, a1 = Math.max(a0 + 0.001, a + span - pad / 2);
       const k = slotName(row.name), full = rows.length === 1;
       const node = s('path', { class: 'seg-fill f' + k, d: full ? arc(c, c, R, r, -Math.PI / 2, Math.PI * 1.5 - 0.0001) : arc(c, c, R, r, a0, a1) });
       svg.append(node);
-      bindTip(node, () => ({ title: short(row.name), rows: [{ k, label: 'Reported cost', value: money(row.cost) }, { label: 'Share', value: pct(row.cost / total) }, { label: 'Requests', value: nf.format(row.requests) }] }));
+      bindTip(node, () => ({ title: short(row.name), rows: [{ k, label: L().cost, value: spend(row.cost) }, { label: 'Share', value: pct(row.cost / total) }, { label: 'Requests', value: nf.format(row.requests) }] }));
       a += span;
     });
-    svg.append(s('text', { class: 'strong', x: c, y: c + 2, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 600, text: money(total) }));
-    svg.append(s('text', { x: c, y: c + 18, 'text-anchor': 'middle', text: 'reported cost' }));
+    svg.append(s('text', { class: 'strong', x: c, y: c + 2, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 600, text: spend(total) }));
+    svg.append(s('text', { x: c, y: c + 18, 'text-anchor': 'middle', text: L().lower }));
     const lg = h('div', { class: 'legend col' }, rows.map((row) => h('div', { class: 'item' },
-      h('span', { class: 'sw sw' + slotName(row.name) }), h('span', { text: short(row.name) }), h('span', { class: 'num', text: pct(row.cost / total) }), h('span', { class: 'num', text: money(row.cost) }))));
+      h('span', { class: 'sw sw' + slotName(row.name) }), h('span', { text: short(row.name) }), h('span', { class: 'num', text: pct(row.cost / total) }), h('span', { class: 'num', text: spend(row.cost) }))));
     body.append(h('div', { class: 'donut' }, svg, lg));
   }
-  const shareTable = () => { const t = data.modelShare.reduce((a, r) => a + r.cost, 0); return { head: [{ t: 'Model' }, { t: 'Cost', r: true }, { t: 'Share', r: true }, { t: 'Requests', r: true }],
-    rows: data.modelShare.map((r) => [short(r.name), money(r.cost), pct(t ? r.cost / t : 0), nf.format(r.requests)]) }; };
+  const shareTable = () => { const t = data.modelShare.reduce((a, r) => a + r.cost, 0); return { head: [{ t: 'Model' }, { t: L().cost, r: true }, { t: 'Share', r: true }, { t: 'Requests', r: true }],
+    rows: data.modelShare.map((r) => [short(r.name), spend(r.cost), pct(t ? r.cost / t : 0), nf.format(r.requests)]) }; };
 
   // horizontal bars on a shared category axis: one small column of bars per measure (never a second y-scale)
   function hbars(body, rows, columns, opt = {}) {
@@ -317,10 +334,10 @@
 
   function bySource(body) {
     const rows = data.bySource.filter((r) => r.requests > 0 || r.cost > 0);
-    hbars(body, rows.map((r) => ({ name: r.name, vals: [r.cost, r.requests], tip: { title: r.name, rows: [{ k: '1', label: 'Reported cost', value: money(r.cost) }, { k: '1', label: 'Requests', value: nf.format(r.requests) }] } })),
-      [{ head: 'Reported cost', fmt: money, cls: 'f1' }, { head: 'Requests', fmt: (v) => nf.format(v), cls: 'f1' }], { label: 'Cost and requests by query source', empty: 'No requests in this period.' });
+    hbars(body, rows.map((r) => ({ name: r.name, vals: [r.cost, r.requests], tip: { title: r.name, rows: [{ k: '1', label: L().cost, value: spend(r.cost) }, { k: '1', label: 'Requests', value: nf.format(r.requests) }] } })),
+      [{ head: L().cost, fmt: spend, cls: 'f1' }, { head: 'Requests', fmt: (v) => nf.format(v), cls: 'f1' }], { label: `${L().cost} and requests by query source`, empty: 'No requests in this period.' });
   }
-  const sourceTable = () => ({ head: [{ t: 'Query source' }, { t: 'Cost', r: true }, { t: 'Requests', r: true }], rows: data.bySource.map((r) => [r.name, money(r.cost), nf.format(r.requests)]) });
+  const sourceTable = () => ({ head: [{ t: 'Query source' }, { t: L().cost, r: true }, { t: 'Requests', r: true }], rows: data.bySource.map((r) => [r.name, spend(r.cost), nf.format(r.requests)]) });
 
   function tokenMix(body) {
     const m = data.tokenMix, parts = [
@@ -365,22 +382,22 @@
   // ---------- tables that are the chart ----------
   function sessionsSpec() {
     const max = Math.max(0, ...data.sessions.map((x) => x.cost));
-    return { head: [{ t: 'Session' }, { t: 'Reported cost' }, { t: 'Requests', r: true }, { t: 'Models' }, { t: 'Last active' }],
-      rows: data.sessions.map((x) => [{ text: x.id.slice(0, 8), mono: true }, { bar: barPct(x.cost, max), text: money(x.cost) }, nf.format(x.requests), x.models.map(short).join(', '), when(x.lastMs)]), empty: 'No sessions in this period.' };
+    return { head: [{ t: 'Session' }, { t: L().cost }, { t: 'Requests', r: true }, { t: 'Models' }, { t: 'Last active' }],
+      rows: data.sessions.map((x) => [{ text: sid(x.id), mono: true }, { bar: barPct(x.cost, max), text: spend(x.cost) }, nf.format(x.requests), x.models.map(short).join(', '), when(x.lastMs)]), empty: 'No sessions in this period.' };
   }
   function promptsSpec() {
     const max = Math.max(0, ...data.prompts.map((x) => x.cost));
-    return { head: [{ t: 'Prompt' }, { t: 'Reported cost' }, { t: 'Requests', r: true }, { t: 'Tool calls', r: true }, { t: 'Duration', r: true }, { t: 'Started' }],
-      rows: data.prompts.map((x) => [{ text: x.id.slice(0, 8), mono: true }, { bar: barPct(x.cost, max), text: money(x.cost) }, nf.format(x.requests), nf.format(x.tools), dur(x.durationMs), when(x.startMs)]),
+    return { head: [{ t: 'Prompt' }, { t: L().cost }, { t: 'Requests', r: true }, { t: 'Tool calls', r: true }, { t: 'Duration', r: true }, { t: 'Started' }],
+      rows: data.prompts.map((x) => [{ text: sid(x.id), mono: true }, { bar: barPct(x.cost, max), text: spend(x.cost) }, nf.format(x.requests), nf.format(x.tools), dur(x.durationMs), when(x.startMs)]),
       empty: 'No prompts in this period yet. Prompt IDs are recorded from this version on, so older usage cannot be grouped by prompt.' };
   }
   function recentSpec() {
-    return { head: [{ t: 'Time' }, { t: 'Model' }, { t: 'Source' }, { t: 'Input', r: true }, { t: 'Output', r: true }, { t: 'Cache read', r: true }, { t: 'First token', r: true }, { t: 'Cost', r: true }],
-      rows: data.recent.map((e) => [when(e.tsMs), short(e.model ?? 'unknown'), e.source ?? '—', nf.format(e.input), nf.format(e.output), nf.format(e.cacheRead), dur(e.ttftMs), e.cost == null ? '—' : money(e.cost)]), empty: 'No requests in this period.' };
+    return { head: [{ t: 'Time' }, { t: 'Model' }, { t: 'Source' }, { t: 'Input', r: true }, { t: 'Output', r: true }, { t: 'Cache read', r: true }, { t: 'First token', r: true }, { t: isCredits() ? 'AI Credits' : 'Cost', r: true }],
+      rows: data.recent.map((e) => [when(e.tsMs), short(e.model ?? 'unknown'), e.source ?? '—', nf.format(e.input), nf.format(e.output), nf.format(e.cacheRead), dur(e.ttftMs), e.cost == null ? '—' : spend(e.cost)]), empty: 'No requests in this period.' };
   }
 
   // ---------- page ----------
-  const ACCENT = { 'Reported cost over time, by model': 'orange', 'Cost share by model': 'magenta', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Failed attempts by HTTP status': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan' };
+  const ACCENT = { 'Reported cost over time, by model': 'orange', 'AI Credits over time, by model': 'orange', 'Cost share by model': 'magenta', 'AI Credits share by model': 'magenta', 'AI Credits and requests by query source': 'green', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Failed attempts by HTTP status': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan' };
   function card(cls, title, sub, draw, spec) {
     cls = cls + ' a-' + (ACCENT[title] || 'blue'); // grid class plus the heading accent colour
     const body = h('div', { class: 'body' });
@@ -389,12 +406,20 @@
   function filters() {
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Time range' }, [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days']].map(([v, t]) => {
       const b = h('button', { type: 'button', 'aria-pressed': String(range === v), text: t });
-      b.addEventListener('click', () => { if (range === v) return; range = v; vscode.setState({ range, table: tableView }); app.classList.add('loading'); vscode.postMessage({ type: 'range', value: v }); });
+      b.addEventListener('click', () => { if (range === v) return; range = v; save(); app.classList.add('loading'); vscode.postMessage({ type: 'range', value: v }); });
       return b;
     }));
+    // Which tool: shown once a second tool has data (or the saved choice has none, so there is a way back).
+    const tools = data.sources.length > 1 || !data.sources.includes(data.source)
+      ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Tool' }, [['claude-code', 'Claude Code'], ['copilot', 'GitHub Copilot']].map(([v, t]) => {
+        const b = h('button', { type: 'button', 'aria-pressed': String(data.source === v), text: t });
+        b.addEventListener('click', () => { if (source === v) return; source = v; save(); app.classList.add('loading'); vscode.postMessage({ type: 'source', value: v }); });
+        return b;
+      }))
+      : null;
     const tv = h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(tableView), text: 'Table view' });
-    tv.addEventListener('click', () => { tableView = !tableView; vscode.setState({ range, table: tableView }); render(); });
-    return h('div', { class: 'filters' }, seg, tv, h('span', { class: 'updated muted', id: 'updated', text: 'Updated ' + new Date(data.now).toLocaleTimeString() }));
+    tv.addEventListener('click', () => { tableView = !tableView; save(); render(); });
+    return h('div', { class: 'filters' }, tools, seg, tv, h('span', { class: 'updated muted', id: 'updated', text: 'Updated ' + new Date(data.now).toLocaleTimeString() }));
   }
   function render() {
     hideTip();
@@ -402,20 +427,20 @@
     lastWidth = document.body.clientWidth;
     const d = data;
     app.append(
-      h('div', { class: 'head' }, h('h1', { text: 'Tallyscope AI' }), h('span', { class: 'muted', text: 'Claude Code usage from local telemetry. ' + d.title + '.' })),
+      h('div', { class: 'head' }, h('h1', { text: 'Tallyscope AI' }), h('span', { class: 'muted', text: L().tool + ' usage from local telemetry. ' + d.title + '.' })),
       filters(), tiles());
     const cards = [
-      card('c8', 'Reported cost over time, by model', d.unit === 'hour' ? 'Per hour, today' : 'Per day', costOverTime, costTable()),
-      card('c4', 'Cost share by model', null, donut, shareTable()),
+      card('c8', L().cost + ' over time, by model', d.unit === 'hour' ? 'Per hour, today' : 'Per day', costOverTime, costTable()),
+      card('c4', L().share, null, donut, shareTable()),
       card('c8', 'Cache hit rate over time', 'Cache reads as a share of the whole prompt. A period with no requests is left blank.', cacheLine, cacheTable()),
       card('c4', 'Token mix', 'Where the tokens went. Cache reads are usually most of them.', tokenMix, mixTable()),
-      card('c6', 'Cost and requests by query source', 'Main conversation versus helper calls. Both are included in every total.', bySource, sourceTable()),
+      card('c6', (isCredits() ? 'AI Credits' : 'Cost') + ' and requests by query source', L().bySub, bySource, sourceTable()),
       card('c6', 'Tool usage', 'Calls per tool. Failures are flagged beside the tool.', toolsChart, toolTable()),
     ];
     if (d.errorsByStatus.length) cards.push(card('c6', 'Failed attempts by HTTP status', 'Attempts that returned an error. Not counted as requests.', errorsChart, errTable()));
     cards.push(
-      card('c6', 'Most expensive sessions', 'Top 8 by reported cost', (b) => b.append(table(sessionsSpec())), null),
-      card('c12', 'Most expensive prompts', 'Everything one prompt triggered, grouped by prompt ID. Top 8 by reported cost.', (b) => b.append(table(promptsSpec())), null),
+      card('c6', 'Most expensive sessions', 'Top 8 by ' + L().lower, (b) => b.append(table(sessionsSpec())), null),
+      card('c12', 'Most expensive prompts', 'Everything one prompt triggered, grouped by prompt ID. Top 8 by ' + L().lower + '.', (b) => b.append(table(promptsSpec())), null),
       card('c12', 'Last 20 requests', 'Newest first', (b) => b.append(table(recentSpec())), null));
     const grid = h('div', { class: 'grid' }, cards.map((c) => c.el));
     app.append(grid);
@@ -427,6 +452,8 @@
   window.addEventListener('message', (ev) => {
     const m = ev.data;
     if (!m || m.type !== 'data' || m.data.range !== range) return; // ignore a stale reply to an earlier range click
+    if (source && m.data.source !== source) return; // ... or to an earlier tool click
+    if (!source) { source = m.data.source; save(); }
     app.classList.remove('loading');
     const { now, ...rest } = m.data;
     const key = JSON.stringify(rest);
@@ -438,5 +465,5 @@
   let rz;
   new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if (data && Math.abs(document.body.clientWidth - lastWidth) > 4) render(); }, 120); }).observe(document.body);
   app.append(h('div', { class: 'muted', text: 'Waiting for data…' }));
-  vscode.postMessage({ type: 'ready', range });
+  vscode.postMessage({ type: 'ready', range, source });
 })();

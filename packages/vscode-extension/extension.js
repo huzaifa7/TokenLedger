@@ -18,6 +18,7 @@ function activate(ctx) {
   let tailer;
   let panel; // the dashboard webview, at most one
   let dashRange = 'today'; // today | 7d | 30d, chosen on the page
+  let dashSource = null; // claude-code | copilot, chosen on the page; null = the dashboard picks
 
   const dataFile = () => cfg().get('file') || defaultDataFile();
   const port = () => cfg().get('port') || 4318;
@@ -28,15 +29,21 @@ function activate(ctx) {
     const f = dataFile();
     if (!tailer || tailer.path !== f) tailer = new FileTailer(f, ledger);
     tailer.poll();
-    const t = ledger.summary((e) => (e.tsMs ?? 0) >= startOfToday()).total;
-    bar.text = `$(pulse) $${t.costUsd.toFixed(2)} · ${t.requests} req`;
-    bar.tooltip = `Today, Claude Code telemetry from ${f}. Cost is as reported by Claude Code. Click to open the dashboard.`;
+    const today = ledger.summary((e) => (e.tsMs ?? 0) >= startOfToday());
+    const t = today.total, cp = today.bySource.copilot;
+    const hasCopilot = [...ledger.events.values()].some((e) => e.source === 'copilot');
+    // Never one sum: Claude Code is reported USD, GitHub Copilot is reported AI Credits.
+    bar.text = `$(pulse) $${t.costUsd.toFixed(2)}` + (hasCopilot ? ` · ${(cp?.aiCredits ?? 0).toFixed(2)} credits` : '') + ` · ${t.requests} req`;
+    bar.tooltip = `Today, from ${f}.
+Cost ($) is as reported by Claude Code.` + (hasCopilot ? `
+Credits are AI Credits as reported by GitHub Copilot (${cp?.requests ?? 0} of the ${t.requests} requests).` : '') + `
+Click to open the dashboard.`;
     postData();
   }
 
   function postData() {
     if (!panel) return;
-    panel.webview.postMessage({ type: 'data', data: buildDashboard([...ledger.events.values()], { range: dashRange, now: Date.now() }) });
+    panel.webview.postMessage({ type: 'data', data: buildDashboard([...ledger.events.values()], { range: dashRange, source: dashSource, now: Date.now() }) });
   }
 
   function openDashboard() {
@@ -47,10 +54,12 @@ function activate(ctx) {
     const uri = (f) => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, f)).toString();
     panel.webview.html = getHtml({ nonce: crypto.randomBytes(16).toString('hex'), cspSource: panel.webview.cspSource, cssUri: uri('dashboard.css'), jsUri: uri('dashboard.js') });
     panel.webview.onDidReceiveMessage((m) => {
-      if (m?.type === 'ready' || m?.type === 'range') {
+      if (m?.type === 'ready' || m?.type === 'range' || m?.type === 'source') {
         const r = m.type === 'range' ? m.value : m.range;
         if (['today', '7d', '30d'].includes(r)) dashRange = r;
-        refresh(); // also posts fresh data for the chosen range
+        const src = m.type === 'source' ? m.value : m.source;
+        if (['claude-code', 'copilot'].includes(src)) dashSource = src;
+        refresh(); // also posts fresh data for the chosen range and tool
       }
     });
     panel.onDidDispose(() => { panel = undefined; });
@@ -101,7 +110,7 @@ function activate(ctx) {
     });
     child.unref();
     await new Promise((r) => setTimeout(r, 800));
-    if (await receiverUp()) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver started on port ${port()}. Claude Code needs CLAUDE_CODE_ENABLE_TELEMETRY=1, OTEL_LOGS_EXPORTER=otlp, OTEL_EXPORTER_OTLP_PROTOCOL=http/json, OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:${port()}.`); }
+    if (await receiverUp()) { if (!quiet) vscode.window.showInformationMessage(`Tallyscope AI: receiver started on port ${port()}. Claude Code needs CLAUDE_CODE_ENABLE_TELEMETRY=1, OTEL_LOGS_EXPORTER=otlp, OTEL_EXPORTER_OTLP_PROTOCOL=http/json, OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:${port()}. For GitHub Copilot, run "Tallyscope AI: Configure GitHub Copilot".`); }
     else if (!failed) vscode.window.showErrorMessage(`Tallyscope AI: the receiver did not start on port ${port()}. Is another program using that port?`);
   }
 
@@ -136,13 +145,16 @@ OTEL_EXPORTER_OTLP_ENDPOINT=${endpoint}`;
       const up = await receiverUp();
       out.clear();
       out.appendLine(`Receiver: ${up ? 'running' : 'NOT running (run "Tallyscope AI: Start receiver")'} on port ${port()}   File: ${dataFile()}`);
-      out.appendLine(`All time: ${s.total.requests} requests, ${s.total.errors} failed attempts (not counted), in ${s.total.inputTokens}, out ${s.total.outputTokens}, cache-read ${s.total.cacheReadTokens} (${(s.total.cacheHitRatio * 100).toFixed(1)}% of prompt), cost $${s.total.costUsd.toFixed(4)}`);
+      out.appendLine(`All time: ${s.total.requests} requests, ${s.total.errors} failed attempts (not counted), in ${s.total.inputTokens}, out ${s.total.outputTokens}, cache-read ${s.total.cacheReadTokens} (${(s.total.cacheHitRatio * 100).toFixed(1)}% of prompt)`);
+      const names = { 'claude-code': 'Claude Code', copilot: 'GitHub Copilot' };
+      for (const [src, v] of Object.entries(s.bySource))
+        out.appendLine(`  ${names[src] ?? src}: ${v.requests} requests, ` + (src === 'copilot' ? `${v.aiCredits.toFixed(2)} AI Credits (as reported by Copilot)` : `cost $${v.costUsd.toFixed(4)} (as reported by Claude Code)`));
       out.appendLine('\nBy model:');
-      for (const [m, v] of Object.entries(s.byModel)) out.appendLine(`  ${m}: ${v.requests} req, in ${v.inputTokens}, out ${v.outputTokens}, $${v.costUsd.toFixed(4)}`);
+      for (const [m, v] of Object.entries(s.byModel)) out.appendLine(`  ${m}: ${v.requests} req, in ${v.inputTokens}, out ${v.outputTokens}, ` + (v.aiCreditsReported ? `${v.aiCredits.toFixed(2)} AI Credits` : `$${v.costUsd.toFixed(4)}`));
       out.appendLine('\nBy query source (helper calls are included in the totals):');
-      for (const [q, v] of Object.entries(s.byQuerySource)) out.appendLine(`  ${q}: ${v.requests} req, $${v.costUsd.toFixed(4)}`);
+      for (const [q, v] of Object.entries(s.byQuerySource)) out.appendLine(`  ${q}: ${v.requests} req` + (v.costReported ? `, $${v.costUsd.toFixed(4)}` : '') + (v.aiCreditsReported ? `, ${v.aiCredits.toFixed(2)} AI Credits` : ''));
       out.appendLine('\nRecent:');
-      for (const e of ledger.recent(10)) out.appendLine(`  ${new Date(e.tsMs ?? 0).toLocaleTimeString()}  ${e.model}  ${e.querySource ?? ''}  in ${e.inputTokens}  out ${e.outputTokens}`);
+      for (const e of ledger.recent(10)) out.appendLine(`  ${new Date(e.tsMs ?? 0).toLocaleTimeString()}  ${e.source === 'copilot' ? 'Copilot' : 'Claude'}  ${e.model}  ${e.querySource ?? ''}  in ${e.inputTokens}  out ${e.outputTokens}`);
       out.show(true);
     }),
   );

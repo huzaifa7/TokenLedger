@@ -1,7 +1,7 @@
 {
   "name": "tallyscope-ai",
   "displayName": "Tallyscope AI",
-  "description": "Local-first Claude Code usage and cost dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
+  "description": "Local-first Claude Code and GitHub Copilot usage dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
   "version": "0.0.3",
   "publisher": "huzaifa-dev",
   "license": "MIT",
@@ -11,7 +11,7 @@
   "icon": "media/icon.png",
   "galleryBanner": { "color": "#171929", "theme": "dark" },
   "categories": ["Visualization", "Other"],
-  "keywords": ["claude", "claude code", "ai", "llm", "tokens", "usage", "cost", "telemetry", "opentelemetry", "otlp", "dashboard"],
+  "keywords": ["claude", "claude code", "github copilot", "copilot", "ai", "llm", "tokens", "usage", "cost", "telemetry", "opentelemetry", "otlp", "dashboard"],
   "qna": false,
   "engines": {
     "vscode": "^1.100.0"
