@@ -31,12 +31,16 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
     needs: guard
-    # The receiver runs on the user's own node, and users are on all three systems.
+    # The receiver runs on the user's own node, and users are on all three systems. macOS runs on Node 24
+    # only: hosted macOS runners are often short of capacity, and each extra macOS job can hold a PR up.
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: [22, 24]
+        exclude:
+          - os: macos-latest
+            node: 22
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
