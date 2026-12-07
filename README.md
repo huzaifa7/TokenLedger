@@ -1,6 +1,6 @@
 # Tallyscope AI
 
-Local-first token usage tracking for AI coding agents: Claude Code and GitHub Copilot (in VS Code and the Copilot CLI).
+See what your AI coding agents use: tokens, cost and AI Credits for Claude Code and GitHub Copilot (VS Code and CLI), tracked privately on your own machine.
 
 ![Tallyscope AI dashboard, shown with sample data](packages/vscode-extension/media/dashboard.png)
 
@@ -108,7 +108,7 @@ Click the status bar item, or run `Tallyscope AI: Open dashboard`. Tabs at the t
 - Claude Code's telemetry has no project or repository field and no plan-limit or quota figure. GitHub Copilot's does send repository, branch and organisation, but Tallyscope drops them (along with Copilot's pseudonymous user ID), so the dashboard shows no project view. Copilot's premium-request count is not in its telemetry.
 - The aggregation lives in `packages/core/src/dashboard.js` (tested); the page in `packages/vscode-extension/media/` only draws it.
 
-Status: proof of concept. The Claude Code log shape is verified against a real Claude Code 2.1.337 session; the GitHub Copilot span shape against VS Code Agent Host (Copilot runtime 1.0.116) and Copilot CLI 1.0.122. Token counts, cost (`cost_usd`) and AI Credits (`github.copilot.nano_aiu`) come from telemetry, never estimated.
+Status: the Claude Code log shape is verified against a real Claude Code 2.1.337 session; the GitHub Copilot span shape against VS Code Agent Host (Copilot runtime 1.0.116) and Copilot CLI 1.0.122. Token counts, cost (`cost_usd`) and AI Credits (`github.copilot.nano_aiu`) come from telemetry, never estimated.
 
 ## License
 
